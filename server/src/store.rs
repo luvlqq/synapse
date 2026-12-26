@@ -250,7 +250,8 @@ impl Store {
         }
         let lock = File::options()
             .create(true)
-            .append(true)
+            .write(true)
+            .truncate(false)
             .open(dir.join("server.lock"))
             .map_err(|_| "Нет доступа к папке состояния.")?;
         lock.try_lock()

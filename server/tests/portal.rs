@@ -499,15 +499,19 @@ async fn failed_save_does_not_publish_or_audit_a_registration() {
     let initial = p.get("/api/catalog", &admin).await;
     let audit = p.get("/api/audit", &admin).await;
     let body = registration(&initial["revision"]);
-    let moved = tmp.path().join("offline");
-    fs::rename(&dir, &moved).unwrap();
+    // Block the atomic replacement without moving an open lock file on Windows.
+    let state = dir.join("state.json");
+    let moved = dir.join("saved.json");
+    fs::rename(&state, &moved).unwrap();
+    fs::create_dir(&state).unwrap();
     assert_eq!(
         p.call("POST", "/api/services", &admin, body.clone())
             .await
             .status(),
         500
     );
-    fs::rename(&moved, &dir).unwrap();
+    fs::remove_dir(&state).unwrap();
+    fs::rename(&moved, &state).unwrap();
     assert_eq!(initial, p.get("/api/catalog", &admin).await);
     assert_eq!(audit, p.get("/api/audit", &admin).await);
     assert_eq!(

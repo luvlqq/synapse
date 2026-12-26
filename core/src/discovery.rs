@@ -515,8 +515,10 @@ pub fn discover(root: &Path) -> Result<Scan, String> {
         } else {
             dir.strip_prefix(&root)
                 .unwrap()
-                .to_string_lossy()
-                .into_owned()
+                .iter()
+                .map(|part| part.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/")
         };
         let (branch, revision) = match revision(&dir) {
             Ok(tip) => tip,
