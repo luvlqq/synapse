@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".6">
+      <stop stop-color="#ffbe30"/><stop offset=".6" stop-color="#ff5926"/><stop offset="1" stop-color="#ff253e"/>
+    </linearGradient>
+    <path id="signal" d="M-50 178H4Q17 178 23 162L54 75Q61 56 68 78L115 233Q122 256 130 228L184 44Q191 20 199 50L252 236Q260 260 268 230L290 157Q294 144 310 144H380" fill="none"/>
+    <g id="band"><use href="#signal"/><use href="#signal" y="12"/><use href="#signal" y="24"/><use href="#signal" y="36"/></g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h320v320H0z"/>
+  <g transform="rotate(-16 160 160)" stroke="#2e0905" stroke-width="6">
+    <use href="#band" y="-16"/><use href="#band" y="32"/><use href="#band" y="80"/>
+  </g>
+  <circle cx="79" cy="80" r="38" fill="#fff998"/>
+</svg>

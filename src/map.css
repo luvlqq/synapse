@@ -1,0 +1,195 @@
+.service-map {
+  min-width: 0;
+  min-height: 0;
+  background: linear-gradient(#193529, #151d19 27%, var(--panel) 52%);
+  --map-shadow: 0 6px 18px #0004;
+}
+.service-map .react-flow.dark {
+  --xy-background-color: transparent;
+  --xy-background-color-default: transparent;
+}
+.service-map .react-flow__handle {
+  visibility: hidden;
+}
+.service-map .map-card {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.service-map .map-service {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 11px;
+  padding: 0 11px;
+  background: var(--surface);
+  color: white;
+  border: 1px solid #ffffff29;
+  box-shadow: var(--map-shadow);
+  text-align: left;
+  border-radius: 9px;
+}
+.service-map .map-caption {
+  min-width: 0;
+}
+.map-caption > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-caption strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  font-weight: 690;
+}
+.map-caption small {
+  font-size: 12px;
+}
+.service-map .active .map-service {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--map-shadow);
+}
+.service-map .muted:not(:hover, :focus-within) {
+  opacity: 0.65;
+}
+.service-map .map-service:is(:hover, :focus-visible) {
+  background: var(--hover);
+  border-color: white;
+}
+.service-map .react-flow__edge {
+  --edge: var(--http);
+  cursor: pointer;
+}
+.service-map .react-flow__edge.event {
+  --edge: var(--event);
+}
+.service-map .event .react-flow__edge-path {
+  stroke-dasharray: 6 5;
+}
+.service-map .react-flow__edge-path {
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.service-map .react-flow__edge-text {
+  fill: var(--edge);
+  font-size: 12px;
+  font-weight: 600;
+}
+.service-map .react-flow__edge-textbg {
+  fill: #151515;
+  stroke: var(--edge);
+  stroke-opacity: 0.44;
+}
+.service-map .react-flow__edge:is(:hover, :focus-visible, .focused) .react-flow__edge-textbg {
+  fill: var(--edge);
+}
+.service-map .react-flow__edge:is(:hover, :focus-visible, .focused) .react-flow__edge-text {
+  fill: var(--base);
+}
+.service-map .map-heading {
+  margin: 22px 24px;
+  pointer-events: none;
+}
+.service-map .map-scope,
+.service-map .map-legend,
+.service-map .react-flow__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #080808e8;
+  box-shadow: var(--map-shadow);
+  border-radius: 100px;
+  padding: 4px;
+  color: #eee;
+  font-size: 12px;
+}
+.service-map .map-legend {
+  gap: 16px;
+  padding: 11px 15px;
+}
+.map-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-legend span::before {
+  content: "";
+  width: 20px;
+  border-top: 2px solid var(--http);
+}
+.map-legend span + span::before {
+  border-top: 2px dashed var(--event);
+}
+.service-map .map-scope button,
+.service-map .react-flow__controls button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 31px;
+  border: 0;
+  border-radius: 50px;
+  color: inherit;
+  background: transparent;
+  white-space: nowrap;
+}
+.service-map .react-flow__controls button {
+  width: 31px;
+  padding: 8px;
+  fill: currentColor;
+}
+.service-map .map-scope button:hover,
+.service-map .react-flow__controls button:hover {
+  background: var(--hover);
+}
+.service-map .map-scope button[aria-pressed="true"] {
+  color: black;
+  background: white;
+}
+.service-map .map-empty {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+}
+.service-map .react-flow__attribution {
+  background: transparent;
+  font-size: 10px;
+}
+.service-map .react-flow__attribution a {
+  color: var(--muted);
+}
+.service-map .react-flow__edge.external {
+  --edge: var(--external);
+}
+.service-map .external .react-flow__edge-path {
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.72;
+}
+.service-map .external:hover .react-flow__edge-path {
+  stroke-opacity: 1;
+  stroke-width: 3;
+}
+.service-map .map-card.outside .map-service {
+  background: #32271f;
+  border: 1px dashed #ffcb8180;
+}
+.service-map .map-card.outside strong {
+  color: var(--external);
+}
+.service-map .map-card.outside.active .map-service {
+  border-color: var(--accent);
+}
+.service-map .map-card.dense strong {
+  font-size: 14px;
+}
+.service-map .map-card.dense small {
+  font-size: 11px;
+  margin-top: 1px;
+}
+.map-legend span.outside::before {
+  border-top: 2px dotted var(--external);
+}

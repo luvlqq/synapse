@@ -1,0 +1,18 @@
+[package]
+name = "synapse-desktop"
+version = "0.6.0"
+edition = "2024"
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit", "runtime_shaders"] }
+gpui-component = "1.1.0"
+gpui-kit-assets = "1.1.0"
+synapse-core = { path = "../core" }
+url = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+[dev-dependencies]
+tempfile = "3"
+gpui = { version = "0.3.0", features = ["test-support"] }

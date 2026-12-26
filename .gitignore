@@ -1,0 +1,11 @@
+target/
+dist/
+node_modules/
+src-tauri/gen/
+.DS_Store
+.env*
+*.log
+
+# Private synapse-server data
+state.json
+server.lock

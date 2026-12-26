@@ -1,0 +1,117 @@
+.project-library {
+  width: min(81vw, 880px);
+  margin: 110px auto 80px;
+}
+.project-library h1 {
+  margin-bottom: 26px;
+}
+.project-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.project-actions button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  border-radius: 9px;
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  background: #ffffff10;
+  overflow: hidden;
+  padding-right: 22px;
+}
+.project-actions button > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.project-actions small {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.project-icon {
+  display: grid;
+  place-items: center;
+  height: 94px;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #08733b, #1ed760 72%, #ccff9f);
+  color: #042817;
+}
+.project-icon.source {
+  background: linear-gradient(140deg, #5531cb, #8582f9 68%, #afdcff);
+  color: white;
+}
+.project-icon svg {
+  width: 46%;
+  height: 46%;
+  stroke-width: 1.75;
+}
+.project-library h2 {
+  font-size: 22px;
+  margin: 26px 0 12px;
+}
+.project-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.project-empty strong {
+  color: white;
+  font-size: 16px;
+}
+.project-row {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  padding-right: 8px;
+}
+.project-open {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 18% 118px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  min-width: 0;
+  text-align: left;
+  color: var(--muted);
+  font-size: 13px;
+}
+.project-open strong {
+  color: white;
+  font-size: 16px;
+  display: block;
+}
+.project-open :is(strong, small, span) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-open .project-icon {
+  height: 44px;
+  border-radius: 5px;
+}
+.project-option {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.project-option[aria-pressed="true"] {
+  color: var(--accent);
+}
+.project-row:is(:hover, :focus-within),
+.project-actions button:enabled:hover,
+.project-option:enabled:hover {
+  background: #ffffff1a;
+}
+.project-actions button:hover > svg,
+.project-option:hover {
+  color: white;
+}

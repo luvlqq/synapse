@@ -1,0 +1,7 @@
+[workspace]
+members = ["core", "desktop", "src-tauri", "server"]
+default-members = ["desktop", "core", "server"]
+resolver = "2"
+
+[profile.dev]
+debug = 0

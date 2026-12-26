@@ -1,0 +1,74 @@
+project:
+  id: booking
+  name: Бронирования
+  format: 1
+services:
+  - id: bookings
+    name: API бронирований
+    aliases: [reservations, booking-api]
+    purpose: Управляет бронированиями и сообщает другим сервисам об их отмене.
+    owner: Команда бронирований
+    repo: https://example.org/bookings
+    system: Бронирование
+    lifecycle: production
+    docs: https://example.org/docs/bookings
+    runbook: https://example.org/runbooks/bookings
+  - id: payments
+    name: Платежи
+    aliases: [billing, оплата]
+    purpose: Принимает платежи и возвращает деньги при отмене бронирования.
+    owner: Финансовые операции
+    repo: https://example.org/payments
+    system: Расчёты
+    lifecycle: production
+    docs: https://example.org/docs/payments
+    runbook: https://example.org/runbooks/refunds
+  - id: notifications
+    name: Уведомления
+    aliases: [alerts]
+    purpose: Отправляет клиенту подтверждение отмены.
+    owner: Коммуникации
+    repo: https://example.org/notifications
+    system: Коммуникации
+    lifecycle: deprecated
+  - id: web
+    name: Веб-приложение
+    aliases: [frontend]
+    purpose: Позволяет клиенту управлять своими бронированиями.
+    owner: Команда бронирований
+    repo: https://example.org/web
+    system: Бронирование
+    lifecycle: experimental
+    docs: https://example.org/docs/web
+contracts:
+  - id: cancelled
+    name: booking.cancelled
+    kind: event
+    provider: bookings
+    source: https://example.org/bookings/events/cancelled.yaml
+  - id: cancel
+    name: DELETE /bookings/{id}
+    kind: http
+    provider: bookings
+    schema: v1
+    source: https://example.org/bookings/openapi.yaml
+links:
+  - contract: cancelled
+    consumer: payments
+    source: https://example.org/payments/refund.rs
+    verified: 2026-12-22
+  - contract: cancelled
+    consumer: notifications
+    source: https://example.org/notifications/cancelled.rs
+    verified: 2026-12-21
+  - contract: cancel
+    consumer: web
+    source: https://example.org/web/cancel.ts
+    verified: 2026-12-21
+checks:
+  - contract: cancelled
+    consumer: payments
+    given: Бронирование оплачено.
+    action: Отправить событие отмены в старом и новом форматах для одной брони.
+    expected: Создан ровно один возврат на полную сумму.
+    test: https://example.org/payments/tests/refund.rs

@@ -1,0 +1,165 @@
+.analysis {
+  width: min(96vw, 1500px);
+  padding: 22px;
+  background: #161616;
+}
+.analysis:has(.scan-start) {
+  width: 560px;
+}
+.analysis > .row h2 {
+  flex: 1;
+}
+.analysis > .row > svg {
+  color: var(--event);
+}
+.analysis > .row .border {
+  width: auto;
+  padding: 8px 16px;
+  min-height: 34px;
+}
+.scan-start {
+  padding: 38px 12px 12px;
+}
+.scan-start small,
+.scan-note {
+  margin-top: 14px;
+}
+.analysis .tabs {
+  padding: 4px 0 0;
+  gap: 26px;
+  justify-content: start;
+}
+.analysis .tabs button {
+  font-size: 15px;
+}
+.analysis .tabs small {
+  margin-left: auto;
+}
+.scan-body {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 272px;
+  height: min(65vh, 840px);
+  gap: 10px;
+  padding-top: 12px;
+}
+.scan-list,
+.scan-action {
+  border-radius: 8px;
+  padding: 16px;
+  background: #0d0d0d;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.scan-list label {
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  cursor: pointer;
+}
+.scan-list input {
+  margin: 3px 0 0;
+}
+.scan-list small {
+  font-size: 12px;
+}
+.scan-list > button {
+  display: block;
+  margin-top: 8px;
+}
+.scan-list article {
+  font-size: 13px;
+}
+.scan-list article small {
+  margin-top: 7px;
+}
+.scan-action {
+  grid-column: 2/-1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+.scan-action pre {
+  overflow: auto;
+  min-height: 100px;
+  line-height: 1.55;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.scan-action .primary {
+  width: fit-content;
+  margin-top: 2px;
+  max-width: 100%;
+}
+.analysis .map-heading h2 {
+  font-size: 19px;
+}
+.analysis .service-map .map-legend {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .scan-body {
+    grid-template-columns: 196px minmax(0, 1fr) 235px;
+  }
+  .scan-list {
+    padding: 12px;
+  }
+}
+.scan-map {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.scan-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scan-layers button {
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #ffffff14;
+  font-weight: 600;
+  font-size: 12px;
+}
+.scan-layers button:hover {
+  background: #ffffff30;
+}
+.scan-layers button[aria-pressed="true"] {
+  color: #111;
+  background: white;
+}
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 10px;
+}
+.findings > div {
+  overflow: auto;
+}
+.findings input {
+  border: none;
+  background: var(--surface);
+  padding: 10px 12px;
+  border-radius: 6px;
+  width: 100%;
+}
+.findings small.not-found {
+  color: var(--external);
+}
+.findings .text {
+  display: block;
+  margin: 6px 0;
+  font-size: 14px;
+  max-width: 100%;
+}
+.analysis .scan-map .service-map {
+  border-radius: 8px;
+}
+.analysis .row h2 small {
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 15px;
+  letter-spacing: 0;
+}

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Synapse — портал разработчика</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+        <path d="M14 7 7 14 M8 16H24 M25 18 18 25"/>
+        <circle cx="16" cy="5.5" r="3.1"/><circle cx="5.5" cy="16" r="3.1"/>
+        <circle cx="26.5" cy="16" r="3.1"/><circle cx="16" cy="26.5" r="3.1"/>
+      </g>
+    </symbol>
+    <symbol id="box" viewBox="0 0 24 24">
+      <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>
+    </symbol>
+    <symbol id="users" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/>
+    </symbol>
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 4v5h5m-5 0a9 9 0 1 1 1 8m8-10v5l4 2"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 16v5h16v-5m-8-13v13m-5-5 5 5 5-5"/></symbol>
+    <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-4l2 3V4m0 5h-5m5 5a9 9 0 0 1-16 4l-2-3v5m0-5h5"/></symbol>
+    <symbol id="exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></symbol>
+  </svg>
+
+  <main id="entry">
+    <form id="login" autocomplete="off">
+      <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Synapse</div>
+      <h1>Вход в портал</h1>
+      <p>Откройте каталог сервисов вашей команды.</p>
+      <label for="key">Личный токен</label>
+      <input id="key" type="password" autocomplete="off" required autofocus aria-describedby="hint">
+      <small id="hint">Токен выдаёт администратор команды. После обновления страницы потребуется войти снова.</small>
+      <button class="primary" disabled>Войти</button>
+      <p id="login-error" role="alert"></p>
+      <noscript>Для входа нужен JavaScript.</noscript>
+    </form>
+    <svg class="network" viewBox="0 0 560 560" aria-hidden="true">
+      <defs>
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#435068"/></pattern>
+        <linearGradient id="wire" x2="1" y2="1"><stop stop-color="#a0ebde"/><stop offset=".5" stop-color="#6fc5fb"/><stop offset="1" stop-color="#9286eb"/></linearGradient>
+        <g id="node"><circle r="13" fill="#202c39" stroke="currentColor" stroke-width="1.5"/><circle r="4" fill="currentColor"/></g>
+      </defs>
+      <rect x="0" y="0" width="560" height="560" fill="url(#grid)"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M0 113h78q20 0 34 14l222 222q14 14 34 14h192M0 185h117q20 0 34-14l60-60q14-14 34-14h125q20 0 34-14l80-80M0 370h141q20 0 34-14l216-216q14-14 34-14h135M80 560l120-120q14-14 34-14h137q20 0 34-14l150-150" stroke="#43556b" stroke-width="1.5"/>
+        <path d="M0 238h136q20 0 34-14l63-63q14-14 34-14h93q20 0 34 14l59 59q14 14 34 14h73M0 454h93q20 0 34-14l173-173q14-14 34-14h103q20 0 34-14l89-89M0 289h166q20 0 34 14l158 158q14 14 34 14h168M49 0l152 152m216 216 143 143" stroke="#475f77" stroke-dasharray="3 7" stroke-width="2"/>
+        <path d="M0 330h128q20 0 34-14l191-191q14-14 34-14h173M146 330l159 0q20 0 34-14l96-96M305 330 188 447q-14 14-34 14H0M234 242l128 128q14 14 34 14h164" stroke="url(#wire)" stroke-width="3"/>
+      </g>
+      <g color="#94dfd6"><use href="#node" x="146" y="330"/><use href="#node" x="365" y="115"/></g>
+      <g color="#91cfff"><use href="#node" x="435" y="220"/><use href="#node" x="305" y="330"/></g>
+      <g color="#b4a1ed"><use href="#node" x="399" y="384"/><use href="#node" x="188" y="447"/></g>
+      <g transform="translate(234,242)">
+        <circle r="63" fill="#1d2735" stroke="#3b5870"/><circle r="50" fill="#25364b" stroke="#72b4ea" stroke-width="2"/>
+        <use href="#mark" x="-29" y="-29" width="58" height="58" color="#8ad9fd"/>
+      </g>
+    </svg>
+  </main>
+
+  <template id="workspace">
+    <div id="portal">
+      <aside>
+        <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Synapse</div>
+        <div class="project"><strong id="project"></strong><small id="version"></small></div>
+        <nav aria-label="Разделы">
+          <button data-page="services" aria-current="page"><svg aria-hidden="true"><use href="#box"/></svg>Сервисы</button>
+          <button data-page="access" data-admin><svg aria-hidden="true"><use href="#users"/></svg>Доступ</button>
+          <button data-page="audit" data-admin><svg aria-hidden="true"><use href="#history"/></svg>Журнал</button>
+        </nav>
+        <div class="tools">
+          <button id="export"><svg aria-hidden="true"><use href="#save"/></svg>Скачать YAML</button>
+          <button id="sync"><svg aria-hidden="true"><use href="#refresh-icon"/></svg>Обновить из Git</button>
+        </div>
+        <div class="account">
+          <div><strong id="user"></strong><small id="role"></small></div>
+          <button id="logout" title="Выйти" aria-label="Выйти"><svg aria-hidden="true"><use href="#exit"/></svg></button>
+        </div>
+      </aside>
+
+      <main id="content">
+        <p id="error" role="alert"></p>
+        <section id="services">
+          <header>
+            <h1>Сервисы <span id="total"></span></h1>
+            <button id="refresh" aria-label="Обновить каталог" title="Обновить каталог"><svg aria-hidden="true"><use href="#refresh-icon"/></svg></button>
+            <button id="add" class="primary"><span aria-hidden="true">＋</span>Создать сервис</button>
+          </header>
+          <div id="directory">
+            <div class="listing">
+              <div class="filters">
+                <label class="find"><svg aria-hidden="true"><use href="#search"/></svg>
+                  <input id="query" type="search" aria-label="Поиск по сервисам" placeholder="Поиск по сервисам">
+                </label>
+                <select id="owner" aria-label="Команда"></select>
+                <select id="stage" aria-label="Стадия"></select>
+              </div>
+              <div class="line labels" aria-hidden="true"><span>Сервис</span><span>Команда</span><span>Качество</span></div>
+              <div id="list"></div>
+              <p id="empty" role="status"></p>
+            </div>
+            <article id="details" aria-label="Карточка сервиса" hidden></article>
+          </div>
+        </section>
+
+        <section id="access" hidden>
+          <header><h1>Доступ</h1></header>
+          <form id="invite" class="toolbar" autocomplete="off">
+            <label>Имя пользователя<input name="name" required maxlength="63" pattern="[a-z]([a-z0-9\-]{0,61}[a-z0-9])?" title="Строчные латинские буквы, цифры и дефис. Начните с буквы, закончите буквой или цифрой."></label>
+            <label>Роль<select name="role"></select></label>
+            <button class="primary">Выдать токен</button>
+          </form>
+          <div id="members"></div>
+        </section>
+        <section id="audit" hidden>
+          <header><h1>Журнал действий</h1><button id="reload-audit">Обновить</button></header>
+          <div id="entries"></div>
+        </section>
+      </main>
+
+      <dialog id="create" aria-labelledby="create-title">
+        <header><h2 id="create-title">Новый сервис</h2><button class="close" aria-label="Закрыть">×</button></header>
+        <details data-admin>
+          <summary>Импорт из GitHub или GitLab</summary>
+          <form id="import">
+            <label>Провайдер<select name="provider"><option value="github">GitHub</option><option value="gitlab">GitLab</option></select></label>
+            <label>Репозиторий<input name="repository" placeholder="owner/repo" required></label>
+            <button>Загрузить данные</button>
+          </form>
+          <small id="preview"></small>
+        </details>
+        <form id="service" autocomplete="off">
+          <label>Шаблон<select name="template"><option value="">Без шаблона</option><option value="go-http">Go · HTTP</option><option value="node-http">Node.js · HTTP</option></select></label>
+          <div class="pair">
+            <label>ID сервиса<input name="id" required maxlength="63" pattern="[a-z]([a-z0-9\-]{0,61}[a-z0-9])?" title="Строчные латинские буквы, цифры и дефис. Начните с буквы, закончите буквой или цифрой." placeholder="booking-api"></label>
+            <label>Название<input name="name" required></label>
+          </div>
+          <label>Назначение<textarea name="purpose" rows="2" required></textarea></label>
+          <div class="pair">
+            <label>Команда<input name="owner" required></label>
+            <label>Система<input name="system"></label>
+          </div>
+          <label>Репозиторий<input name="repo" placeholder="Если оставить пустым, используем repo://ID"></label>
+          <label>Стадия<select name="lifecycle"><option value="">Не указана</option></select></label>
+          <details>
+            <summary>Документация и псевдонимы</summary>
+            <label>Документация<input type="url" name="docs"></label>
+            <label>Инструкция для дежурного<input type="url" name="runbook"></label>
+            <label>Псевдонимы через запятую<input name="aliases"></label>
+          </details>
+          <p id="create-error" role="alert"></p>
+          <button class="primary">Создать сервис</button>
+        </form>
+      </dialog>
+      <dialog id="issued" aria-labelledby="token-title">
+        <header><h2 id="token-title">Личный токен</h2><button class="close" aria-label="Закрыть">×</button></header>
+        <p id="token-hint"></p>
+        <input id="issued-key" aria-label="Выданный токен" readonly autocomplete="off" spellcheck="false">
+        <p id="copy-status" role="status"></p>
+        <button id="copy" class="primary">Скопировать токен</button>
+      </dialog>
+    </div>
+  </template>
+</body>
+</html>

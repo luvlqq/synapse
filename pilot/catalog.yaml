@@ -1,0 +1,53 @@
+project:
+  id: prometheus-pilot
+  name: Метрики Kubernetes
+  format: 1
+
+services:
+  - id: prometheus
+    name: Prometheus
+    owner: Prometheus
+    repo: https://github.com/prometheus/prometheus
+    purpose: Хранит временные ряды и вычисляет выражения PromQL. В примере рассматривается версия 3.2.0.
+  - id: keda
+    name: KEDA
+    aliases: [prometheus-scaler]
+    owner: KEDA
+    repo: https://github.com/kedacore/keda
+    purpose: Использует результат запроса PromQL для масштабирования нагрузки в Kubernetes. Проверен код версии 2.17.2.
+  - id: prometheus-adapter
+    name: Prometheus Adapter
+    aliases: [adapter]
+    owner: Kubernetes SIGs
+    repo: https://github.com/kubernetes-sigs/prometheus-adapter
+    purpose: Предоставляет метрики Prometheus через API метрик Kubernetes. Проверен код версии 0.12.0.
+
+contracts:
+  - id: instant-query
+    kind: http
+    name: /api/v1/query
+    aliases: [PromQL, instant query]
+    provider: prometheus
+    source: https://github.com/prometheus/prometheus/blob/v3.2.0/docs/querying/api.md#instant-queries
+
+links:
+  - contract: instant-query
+    consumer: keda
+    source: https://github.com/kedacore/keda/blob/v2.17.2/pkg/scalers/prometheus_scaler.go#L197-L213
+    verified: 2026-12-23
+  - contract: instant-query
+    consumer: prometheus-adapter
+    source: https://github.com/kubernetes-sigs/prometheus-adapter/blob/v0.12.0/pkg/client/api.go#L187-L204
+    verified: 2026-12-23
+
+checks:
+  - contract: instant-query
+    consumer: keda
+    given: Предложенная проверка. В тестовой среде запрос KEDA возвращает два ряда с различными значениями.
+    action: Выполнить запрос без limit, затем передать limit=1 через queryParameters и сравнить ответы.
+    expected: Без лимита KEDA сообщает о нескольких результатах. С лимитом сервер отдаёт один ряд, и проверка количества в KEDA больше не обнаруживает второй ряд. Нельзя полагаться на выбор конкретного ряда.
+  - contract: instant-query
+    consumer: prometheus-adapter
+    given: Предложенная проверка. В Prometheus доступны два ряда с разными метками pod на один момент времени.
+    action: Вызвать Query адаптера для обоих рядов на этот момент. Сравнить ответ с прямым запросом к Prometheus с limit=0.
+    expected: Адаптер не задаёт limit. В обоих ответах присутствуют оба pod с одинаковыми значениями метрики для каждого pod.

@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Health
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        '200':
+          description: Процесс отвечает на HTTP-запросы.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]

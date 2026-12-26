@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#657185"/>
+      <stop offset=".45" stop-color="#394152"/>
+      <stop offset="1" stop-color="#141925"/>
+    </linearGradient>
+    <linearGradient id="surface" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#303b4e"/>
+      <stop offset=".55" stop-color="#1c2330"/>
+      <stop offset="1" stop-color="#121723"/>
+    </linearGradient>
+    <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="370" y1="201" x2="643" y2="828">
+      <stop stop-color="#9bf2ff"/>
+      <stop offset=".42" stop-color="#65c7ff"/>
+      <stop offset=".72" stop-color="#639fff"/>
+      <stop offset="1" stop-color="#858bff"/>
+    </linearGradient>
+  </defs>
+  <path d="M398 104 H626 C731 104 784 104 839 141 Q883 171 903 229 C920 276 920 319 920 398 V626 C920 731 920 784 883 839 Q853 883 795 903 C748 920 705 920 626 920 H398 C293 920 240 920 185 883 Q141 853 121 795 C104 748 104 705 104 626 V398 C104 293 104 240 141 185 Q171 141 229 121 C276 104 319 104 398 104Z"
+        fill="url(#surface)" stroke="url(#rim)" stroke-width="8"/>
+  <g fill="none" stroke="url(#signal)" stroke-width="62" stroke-linecap="round">
+    <path d="M463 327 327 463 M348 512H676 M697 561 561 697"/>
+    <circle cx="512" cy="278" r="68"/>
+    <circle cx="278" cy="512" r="68"/>
+    <circle cx="746" cy="512" r="68"/>
+    <circle cx="512" cy="746" r="68"/>
+  </g>
+</svg>
