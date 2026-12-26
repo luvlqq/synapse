@@ -1,24 +1,15 @@
 # Synapse desktop guide
 
-[Русский](guide.ru.md) · **English** · [Project overview](../README.en.md) · [Team portal guide](../server/README.en.md)
+[Русский](guide.ru.md) · **English** · [Project overview](../README.md) · [Team portal guide](../server/README.md)
 
-Use the desktop app to trace a change from a contract to the services that consume it, the teams that own them, and the checks QA should run. The app works locally. You can explore both built-in examples without Git, a server, or an account.
+Use the desktop app to trace a change from a contract to the services that consume it, the teams that own them and the checks QA should run. You can start with an existing catalog, create a new one or discover connections in local source repositories.
 
-[Demo](#trace-a-cancellation) · [Projects](#open-a-project) · [Discovery](#map-a-codebase) · [QA](#prepare-a-qa-handoff) · [Catalog format](#catalog-format-1) · [CI](#check-a-branch-in-ci) · [MCP](#connect-codex-over-mcp) · [Build](#build-and-test-on-macos)
+[Projects](#open-a-project) · [Discovery](#map-a-codebase) · [QA](#prepare-a-qa-handoff) · [Catalog format](#catalog-format-1) · [CI](#check-a-branch-in-ci) · [MCP](#connect-codex-over-mcp) · [Optional demo](#optional-demo) · [Build](#build-and-test-on-macos)
 
-## Trace a cancellation
+Download [Synapse 0.6.0](https://github.com/luvlqq/synapse/releases/tag/v0.6.0) for your operating system and CPU, then extract the archive.
 
-Suppose the booking team changes the format of its cancellation event. Who needs to check the release?
-
-1. Open `Synapse.app` and choose **Бронирования** (Bookings) in **Проекты** (Projects). The interface is in Russian. This guide pairs the on-screen labels with their English meanings.
-2. Press **⌘K**, type `billing`, and press **Enter**. The alias opens **Платежи** (Payments). The service card shows its owner, repository, documentation, and runbook.
-3. Select `booking.cancelled` and open **Что проверить** (What to test). Both `payments` and `notifications` subscribe to the event. Payments has a scenario for delivery in both formats. The expected outcome is exactly one full refund. Notifications has no recorded scenario.
-4. Open **Решения** (Decisions). The [compatibility decision](../demo/decisions/compat.md) explains why the payment service must accept both formats while the queue drains.
-5. Check **Качество** (Quality). Expect four gaps across three services. The [demo catalog](../demo/catalog.yaml) shows the records behind this result.
-
-![The booking API publishes booking.cancelled to Payments and Notifications. The QA panel shows one refund check and one missing scenario.](screenshots/impact.jpg)
-
-Both this example and the Prometheus example are read-only in the desktop app. They stay out of project history. The [web portal](../server/README.en.md) has its own editable demo.
+- **Desktop on Apple Silicon.** Open `Synapse.app` from the macOS ARM64 bundle. The interface is in Russian. This guide pairs labels with their English meanings. The app works locally without a web server or token.
+- **Command-line tools.** On Linux, macOS or Windows, open a terminal in the extracted folder. Use `synapse-check` to validate a Git catalog, `synapse-mcp` to query it from an assistant or `synapse-server` to [launch the portal](../server/README.md#run-from-the-command-line). In PowerShell, use the `.exe` filenames.
 
 ## Open a project
 
@@ -44,12 +35,12 @@ Synapse reads refs already available locally. Update your branch with your Git c
 
 ### Start with a blank catalog
 
-1. Choose **Новый каталог** (New catalog) and give the new directory a name. Fill in the project and its first service. If the repository has no web URL yet, use a reference such as `repo://refunds`.
+1. Choose **Новый каталог** (New catalog) and give the new directory a name. Fill in the project and its first service. If the repository has no web URL yet, use a reference such as `repo://search-api`.
 2. Click **Применить** (Apply), then **Проверить catalog.yaml** (Review catalog.yaml). Check the destination and generated YAML.
 3. Click **Сохранить черновик** (Save draft). Synapse creates a local Git repository on `main` and writes the working file. An existing directory cannot be used for a new project.
 4. Review the files and commit them using your team's Git workflow. The first commit makes the shared snapshot, branch checks, and MCP available.
 
-For an example with all record types, use the [demo files](../demo) as a starting point in a separate catalog repository. Replace the sample values before sharing the catalog.
+To explore the map in the README, commit the [sample catalog](example/catalog.yaml) as `catalog.yaml` at the root of a separate Git repository. The links use `example.org` as a placeholder. The sample leaves eight quality issues for you to investigate.
 
 ### Find an owner or a dependency
 
@@ -133,22 +124,22 @@ Store a UTF-8 `catalog.yaml` at the root of the catalog repository. A minimal va
 
 ```yaml
 project:
-  id: storefront
-  name: Storefront
+  id: platform
+  name: Platform
   format: 1
 services:
-  - id: refunds
-    name: Refunds
-    purpose: Returns payments for cancelled orders.
-    owner: Payments
-    repo: repo://refunds
+  - id: search-api
+    name: Search API
+    purpose: Searches indexed documents by keyword.
+    owner: Discovery
+    repo: repo://search-api
     lifecycle: experimental
 contracts: []
 links: []
 checks: []
 ```
 
-This example passes structural validation and deliberately leaves quality gaps for the repository and documentation. See [the full example](../demo/catalog.yaml) for connected records.
+This example passes structural validation and deliberately leaves quality gaps for the repository and documentation. See [the full example](example/catalog.yaml) for connected records.
 
 | Record | Fields and constraints |
 |---|---|
@@ -158,7 +149,7 @@ This example passes structural validation and deliberately leaves quality gaps f
 | `checks` | Any number of scenarios per existing pair. Include `contract`, `consumer`, `given`, `action`, and `expected`. Omit `test` until you have an automated test URL. |
 
 - Choose `experimental`, `production`, or `deprecated` for `lifecycle`. Contract kinds are `http`, `grpc`, `event`, and `external`. For an external dependency, record the external system as the provider and link its client as the consumer.
-- Service, contract, and decision IDs share a namespace. Use up to 128 ASCII letters, digits, hyphens, underscores, or periods. A period cannot be the first character. The portal uses [stricter rules](../server/README.en.md#run-from-the-command-line) for newly registered IDs.
+- Service, contract, and decision IDs share a namespace. Use up to 128 ASCII letters, digits, hyphens, underscores, or periods. A period cannot be the first character. The portal uses [stricter rules](../server/README.md#run-from-the-command-line) for newly registered IDs.
 - Use `YYYY-MM-DD` dates and HTTP(S) URLs without credentials. The fields `services.repo`, `contracts.source`, and `links.source` also accept references such as `repo://api` or `repo://api/src/server.go#L8`. Clicking one copies the reference.
 - Versions 0.5 and 0.6 open older catalogs without migration. Update desktop and MCP clients before introducing the optional service fields added in 0.5. Version 0.4 rejects unknown fields.
 
@@ -172,7 +163,7 @@ Use the [sample decision](../demo/decisions/compat.md) for the YAML header. Matc
 
 ## Check a branch in CI
 
-The archive includes `synapse-check`. Run the following in the directory containing the binary. When building from source, that directory is `target/release`.
+Run the following command from the extracted archive or, for a source build, from `target/release`. Replace the clone path and local branch. The checker needs Git. In PowerShell use `.\synapse-check.exe` and a Windows path.
 
 ```sh
 ./synapse-check /absolute/path/to/catalog main
@@ -192,30 +183,43 @@ Codes 0 and 1 both print JSON to stdout containing `project_id`, `version` (comm
 
 The local `synapse-mcp` process uses stdio. Each process reads one catalog selected at startup. The tools cannot switch projects, accept filesystem paths, or modify the catalog. Only connect a catalog to a profile approved for that data. Model providers may receive the context returned by tools.
 
-From the Synapse source root, after building the release binaries, register the booking demo. For the extracted macOS archive, run from its folder and replace `$PWD/target/release/synapse-mcp` with `$PWD/synapse-mcp`.
+From the extracted archive or `target/release`, register your project's catalog with Codex. Replace the absolute path, local branch and `project.id` with the values for your project. In PowerShell use `"$PWD\synapse-mcp.exe"` and the path to your clone.
 
 ```sh
-codex mcp add synapse-demo -- "$PWD/target/release/synapse-mcp" --demo
+codex mcp add synapse-platform -- "$PWD/synapse-mcp" "/absolute/path/to/catalog" main platform
 ```
 
-Use `--pilot` instead of `--demo` for Prometheus. For a real catalog, supply its absolute clone path, local branch, and exact `project.id`.
+To explore the tools without connecting a private catalog, register the built-in Prometheus example.
 
 ```sh
-codex mcp add synapse-booking -- "$PWD/target/release/synapse-mcp" "/absolute/path/to/catalog" main booking
+codex mcp add synapse-pilot -- "$PWD/synapse-mcp" --pilot
 ```
 
-Registration changes your Codex configuration. Remove the demo connection with `codex mcp remove synapse-demo`.
+Registration changes your Codex configuration. Use `codex mcp remove synapse-pilot` to remove the example or `codex mcp remove synapse-platform` to remove the project connection.
 
-| Tool | Try it with the booking demo | What to look for |
+| Tool | Try it with `--pilot` | What to look for |
 |---|---|---|
-| `search_context` | `{"query":"billing"}` | Matches across services, contracts, and accepted decisions. |
-| `get_service` | `{"service_id":"payments"}` | Owner, contracts, dependencies, decisions, and `data.quality`. |
-| `get_impact` | `{"contract_id":"cancelled"}` | Direct consumers `payments` and `notifications`, possible indirect paths, evidence, and QA checks. |
-| `list_quality` | `{"service_id":"notifications"}` | `missing_docs` and `missing_qa` in `data.issues`. |
+| `search_context` | `{"query":"PromQL"}` | The instant query endpoint and other matches in the catalog |
+| `get_service` | `{"service_id":"keda"}` | Owner, contracts, dependencies, decisions and `data.quality` |
+| `get_impact` | `{"contract_id":"instant-query"}` | Direct consumers `keda` and `prometheus-adapter`, plus evidence and proposed checks |
+| `list_quality` | `{"service_id":"keda"}` | `missing_docs` and `missing_test` in `data.issues` |
 
 Search and quality queries accept a `limit` from 1 to 10, defaulting to 10. For `list_quality`, all arguments are optional. Start at offset 0, pass `data.next_offset` as `offset` until it becomes `null`, and restart paging if `version` changes.
 
 For a linked catalog, MCP checks the local branch on every tool call. A failed refresh can leave the process using its last valid snapshot. Compare `version` with the desktop window and review warnings before relying on the result. Unknown IDs return `isError` with a reason.
+
+## Optional demo
+
+Two read-only examples in **Проекты** (Projects) work without Git or a server and stay out of project history. **Prometheus** traces requests to a public API. The steps below use **Бронирования** (Bookings) to trace an event through two services.
+
+1. Open **Бронирования**, press **⌘K**, type `billing` and press **Enter**. The alias opens **Платежи** (Payments).
+2. Select `booking.cancelled` and open **Что проверить** (What to test). Both `payments` and `notifications` subscribe to the event. Payments expects exactly one full refund when both event formats arrive. Notifications has no recorded scenario.
+3. Open **Решения** (Decisions). The [compatibility decision](../demo/decisions/compat.md) explains why the payment service must accept both formats while the queue drains.
+4. Check **Качество** (Quality). Expect four gaps across three services. The [demo catalog](../demo/catalog.yaml) shows the records behind this result.
+
+![The QA panel shows one refund check and one missing scenario for the booking cancellation event.](screenshots/impact.jpg)
+
+For the same example over MCP, use `--demo` in place of `--pilot`. The [web portal](../server/README.md) also has an editable copy of this example.
 
 ## Build and test on macOS
 

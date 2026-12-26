@@ -29,13 +29,11 @@ def package(target):
         for tool in ("synapse-server", "synapse-check", "synapse-mcp"):
             shutil.copy(release / (tool + ext), root)
         subprocess.run([root / ("synapse-server" + ext), "--help"], check=True)
-        for source, dest, nav in [
-            ("README.en.md", "SERVER.md", "[Русский](SERVER.ru.md) · **English**"),
-            ("README.md", "SERVER.ru.md", "**Русский** · [English](SERVER.md)"),
-        ]:
-            guide = (Path("server") / source).read_text(encoding="utf-8").splitlines()
-            guide[2] = nav
-            (root / dest).write_text("\n".join(guide) + "\n", encoding="utf-8")
+        repo = f"https://github.com/luvlqq/synapse/blob/v{version}"
+        for suffix in (".md", ".ru.md"):
+            guide = Path(f"server/README{suffix}").read_text(encoding="utf-8")
+            guide = guide.replace("(README.", "(SERVER.").replace("(../README.", f"({repo}/README.")
+            (root / f"SERVER{suffix}").write_text(guide, encoding="utf-8")
         fmt = "zip" if system == "windows" else "gztar"
         print(shutil.make_archive(str(release / name), fmt, work, name))
 

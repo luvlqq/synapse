@@ -1,126 +1,111 @@
 <p align="center">
-  <img src="desktop/icon.svg" width="92" alt="">
+  <img src="desktop/icon.svg" width="80" alt="">
 </p>
 <h1 align="center">Synapse</h1>
 <p align="center">
-  <strong>Каталог сервисов, карта зависимостей и проверки перед релизом</strong><br>
-  Узнайте, кто отвечает за сервис, кто использует его API и что проверить после изменения.
+  <strong>A self-hosted developer portal for teams that run many services.</strong><br>
+  Find the owner of an API, trace its consumers and decide what to test before you ship.
 </p>
 <p align="center">
-  <b>Русский</b> &nbsp;|&nbsp; <a href="README.en.md">English</a>
+  <b>English</b> · <a href="README.ru.md">Русский</a>
 </p>
 <p align="center">
-  <a href="#быстрый-старт">Быстрый старт</a> ·
-  <a href="#пример-отмена-бронирования">Пример</a> ·
-  <a href="#новый-сервис-по-шаблону">Шаблоны</a> ·
-  <a href="server/README.md">Сервер и API</a> ·
-  <a href="docs/guide.ru.md">macOS, CI и MCP</a>
+  <a href="https://github.com/luvlqq/synapse/releases/tag/v0.6.0">Download 0.6.0</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="server/README.md">Team portal</a> ·
+  <a href="docs/guide.en.md">Desktop, CI and MCP</a>
 </p>
 
-![Карта Synapse. Веб-приложение вызывает API бронирований, а платежи и уведомления получают событие отмены](docs/screenshots/map.jpg)
+![Desktop dependency map with ten services connected by HTTP, gRPC and events](docs/screenshots/dependencies.jpg)
 
-**Что произойдёт, если изменить формат `booking.cancelled`?** На карте видно двух подписчиков. Платежи должны вернуть деньги ровно один раз, даже если получат оба формата события. А для уведомлений команда ещё не описала проверку. В Synapse от этой связи можно перейти к коду, решению команды и сценарию QA.
+**Who needs to know when an API changes?** Follow a connection to see which team owns each side, where the call happens and which tests cover it. Synapse keeps that information in a service catalog your team can review in Git.
 
-## Быстрый старт
+[Explore the catalog behind this map](docs/example/catalog.yaml) · [Learn how to build your own](docs/guide.en.md#map-a-codebase)
 
-Для сборки нужны Git, Rust с Cargo и компилятор C. Проект проверен на Apple Silicon с Rust 1.100 и инструментами командной строки Xcode. Веб-интерфейс встроен в сервер.
+## From a code change to a test plan
 
-```sh
-git clone https://github.com/luvlqq/synapse.git
-cd synapse
-cargo build --locked --release -p synapse-server
-./target/release/synapse-server init "$HOME/synapse-demo" --demo
-./target/release/synapse-server serve "$HOME/synapse-demo"
-```
-
-1. Сохраните токен `admin`, который `init` покажет один раз. Для демо нужна новая папка, сервер создаст её сам.
-2. Когда появится адрес, откройте [127.0.0.1:8787](http://127.0.0.1:8787/) и вставьте токен. Выберите **Уведомления**. В карточке видны владелец, подписка на событие и два замечания.
-3. Остановите сервер через **Ctrl+C**. Для следующего запуска достаточно последней команды.
-
-![Карточка сервиса в веб-портале. У команды «Коммуникации» нет ссылки на документацию и проверки события отмены](docs/screenshots/catalog.jpg)
+1. **Map your services.** Scan local Git repositories on macOS. Inspect the definitions and call sites behind suggested links, then save the ones you confirm to a draft.
+2. **Review a change.** Compare two Git revisions. Trace changed contracts to direct consumers and follow possible second-hop dependencies. Export a Markdown report with owners, evidence and QA scenarios.
+3. **Keep the catalog current.** Run `synapse-check` in CI to flag missing owners, schema versions, runbooks and tests. Give an MCP client read-only access to the same committed catalog.
 
 <details>
-<summary><b>Запустить настольный клиент или собрать архив для macOS</b></summary>
+<summary><b>See how Synapse flags missing checks</b></summary>
 
-Из корня репозитория запустите приложение со встроенными примерами. Сервер и токен для этого не нужны.
+![The desktop quality view shows documentation for nine of ten services and QA scenarios for three of eight connections](docs/screenshots/coverage.jpg)
 
-```sh
-cargo run --locked -p synapse-desktop
-```
-
-Для сборки комплекта с приложением, порталом, CLI и MCP выполните `sh desktop/bundle-macos.sh`. Архив появится в `target/release/gpui/`. Распакуйте его и откройте `Synapse.app` или `Synapse Portal.command`. Скрипт ставит локальную подпись ad hoc.
+The catalog records three QA scenarios for eight connections. Select a gap to add the missing scenario or link a test. Coverage here measures what the team has documented.
 
 </details>
 
-## Пример. Отмена бронирования
+## A shared catalog for your team
 
-В приложении для macOS выберите **Проекты → Бронирования → Карта**. Зелёная стрелка показывает запрос `DELETE /bookings/{id}`, фиолетовые — доставку события двум сервисам.
+Search by service, filter by team or lifecycle, and open the repository, documentation or on-call runbook from one place. Start with an empty project or connect an existing Git catalog.
 
-1. Нажмите на фиолетовую связь и откройте **Что проверить**. Для платежей есть условие, действие, ожидаемый результат и ссылка на автотест.
-2. В разделе **Решения** откройте [решение о совместимости](demo/decisions/compat.md). Старые события могут повторно прийти из очереди, поэтому проверка требует одного возврата на всю сумму.
-3. Откройте **Качество**. Среди четырёх замечаний найдите уведомления. Отсюда видно, какой сценарий нужно добавить в [каталог](demo/catalog.yaml).
-
-| Что проверить у подписчиков | Чего не хватает в каталоге |
-|:---:|:---:|
-| [![Карточка события и сценарий возврата](docs/screenshots/impact.jpg)](docs/screenshots/impact.jpg) | [![Документация, версии схем и покрытие QA](docs/screenshots/quality.jpg)](docs/screenshots/quality.jpg) |
-
-Для своего проекта откройте **Анализ кода** и выберите папку с локальными Git-репозиториями. Проверьте найденные связи по исходникам, прежде чем добавлять их в каталог. Во вкладке **Изменения** можно сравнить два коммита и скопировать отчёт в Markdown для QA.
-
-## Новый сервис по шаблону
-
-<table>
-<tr>
-<td width="46%">
-<img src="docs/screenshots/template.jpg" alt="Форма создания Go-сервиса refunds в веб-портале">
-</td>
-<td valign="top">
-
-В веб-портале откройте **Создать сервис**. Выберите **Go · HTTP** или **Node.js · HTTP**, задайте ID `refunds`, название, назначение и команду.
-
-Сохраните карточку и нажмите **Скачать ZIP**. Внутри будут исходники, тесты, Dockerfile, OpenAPI и `catalog.yaml`. Контракт `GET /health` появится и в общем каталоге.
-
-Для существующего сервиса выберите **Без шаблона**. Администратор может заполнить поля по данным GitHub или GitLab.com. Перед сохранением проверьте описание и владельца.
-
-Репозиторий и развёртывание остаются под управлением команды.
-
-</td>
-</tr>
-</table>
-
-В распакованной папке `refunds` выполните команды для выбранного шаблона.
-
-| Go 1.22+ | Node.js 22+ |
-|---|---|
-| `go test ./...` | `node --test` |
-| `go run .` | `node server.js` |
-
-В другом терминале выполните `curl http://127.0.0.1:8080/health`. Запущенный сервис вернёт `{"status":"ok"}`.
-
-## Работа в команде
-
-| Роль | Возможности |
-|---|---|
-| Наблюдатель | Поиск, просмотр карточек и замечаний, экспорт YAML |
-| Редактор | Всё выше, создание и редактирование записей портала, скачивание шаблонов |
-| Администратор | Управление доступом, журнал, импорт репозиториев, синхронизация с Git и отмена регистрации |
+![Web catalog with the Identity Service selected, showing the owning team, links and gRPC contract](docs/screenshots/catalog.jpg)
 
 <details>
-<summary><b>Как выдать доступ</b></summary>
+<summary><b>Register a repository or start a service</b></summary>
 
-В разделе **Доступ** укажите имя и роль. Нажмите **Выдать токен** и передайте его участнику по защищённому каналу. После закрытия окна токен больше не показывается. Роль можно изменить, доступ можно отозвать.
+Import repository details from GitHub or GitLab.com, or generate a Go or Node.js HTTP service. Each starter ZIP includes a health endpoint, a test, a Dockerfile, an OpenAPI definition and a catalog entry.
 
-![Управление ролями администратора, редактора и наблюдателя](docs/screenshots/access.jpg)
+![A newly registered service with a Go starter ZIP and its health endpoint](docs/screenshots/template.jpg)
+
+[Build and run your first service](server/README.md#create-a-service)
 
 </details>
 
-Один сервер ведёт один проект и слушает только локальный адрес. Для совместной работы используйте HTTPS-прокси. В режиме Git сервер читает коммит выбранной локальной ветки. Новые записи портала можно выгрузить в YAML, включить в ревью и после слияния перечитать из Git. Черновики рабочей копии остаются локальными.
+<details>
+<summary><b>Manage access and review changes</b></summary>
 
-## Документация
+Viewers can browse and export the catalog. Editors can register services and download starter projects. Admins can manage access, refresh the Git snapshot and inspect the audit log.
 
-| Задача | Руководство |
+![The web portal shows admin, editor and viewer roles for three accounts](docs/screenshots/access.jpg)
+
+[See the permissions table](server/README.md#manage-access)
+
+</details>
+
+## Quick start
+
+Download and extract a [Synapse 0.6.0 release](https://github.com/luvlqq/synapse/releases/tag/v0.6.0). Every archive includes the web server, CI checker, MCP server and English and Russian setup guides.
+
+| Platform | Download | Includes |
+|---|---|---|
+| macOS · Apple Silicon | [ARM64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-macos-arm64.zip) | Desktop app, portal launcher and all three tools |
+| Linux · Intel or AMD | [x86-64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-x86_64.tar.gz) | Server and CLI tools |
+| Linux · ARM | [ARM64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-arm64.tar.gz) | Server and CLI tools |
+| Windows · Intel or AMD | [x86-64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-windows-x86_64.zip) | Server and CLI tools |
+
+[SHA-256 checksums](https://github.com/luvlqq/synapse/releases/download/v0.6.0/SHA256SUMS) · [Build from source](server/README.md#get-the-tools)
+
+**Start the web portal** from a terminal in the extracted folder. Choose a new data directory. Save the admin token printed by the first command. You will see it only once.
+
+```sh
+./synapse-server init "$HOME/synapse-team" --new platform "Engineering Platform"
+./synapse-server serve "$HOME/synapse-team"
+```
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+.\synapse-server.exe init "$HOME\synapse-team" --new platform "Engineering Platform"
+.\synapse-server.exe serve "$HOME\synapse-team"
+```
+
+</details>
+
+Open [127.0.0.1:8787](http://127.0.0.1:8787/), sign in with the token and select **Создать сервис** (Create service). Press **Ctrl+C** to stop. Run only `serve` to restart. For team access, [configure an HTTPS reverse proxy](server/README.md#run-a-shared-instance).
+
+**On macOS**, open `Synapse.app` to explore a local project offline or `Synapse Portal.command` to start the web portal. The macOS build has an ad hoc signature and has not been notarized by Apple.
+
+The interface is in Russian. The English guides translate on-screen labels and walk through each step.
+
+## Guides
+
+| I want to… | Start here |
 |---|---|
-| Подключить каталог, настроить роли и резервные копии | [Сервер и эксплуатация](server/README.md) · [HTTP API](server/README.md#http-api) |
-| Найти зависимости в коде и сверить изменения | [Анализ репозиториев](docs/guide.ru.md#построить-предварительную-карту-по-исходникам) · [Передача в QA](docs/guide.ru.md#изменения-и-передача-в-qa) |
-| Проверять каталог в CI или подключить его к Codex | [synapse-check](docs/guide.ru.md#проверка-локальной-ветки) · [MCP](docs/guide.ru.md#mcp-для-codex) |
-| Изучить формат данных | [Схема каталога](docs/guide.ru.md#формат-1) · [Бронирования](demo/catalog.yaml) · [Prometheus](pilot/README.md) |
-| Собрать и протестировать проект | [Команды для разработки](docs/guide.ru.md#разработка-и-проверка) |
+| Set up a shared catalog | [Git workflow](server/README.md#publish-catalog-changes-through-git) · [Roles](server/README.md#manage-access) · [HTTP API](server/README.md#http-api) |
+| Document services and contracts | [Catalog format](docs/guide.en.md#catalog-format-1) · [Architecture decisions](docs/guide.en.md#record-a-decision) |
+| Review release risks | [QA handoff](docs/guide.en.md#prepare-a-qa-handoff) · [Quality rules](docs/guide.en.md#close-quality-gaps) |
+| Automate catalog checks | [CI exit codes](docs/guide.en.md#check-a-branch-in-ci) · [MCP tools](docs/guide.en.md#connect-codex-over-mcp) |

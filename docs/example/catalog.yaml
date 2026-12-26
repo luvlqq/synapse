@@ -1,0 +1,128 @@
+project: { id: platform, name: Engineering Platform, format: 1 }
+
+services:
+  - id: gateway
+    name: API Gateway
+    purpose: Routes public requests and checks access before forwarding them to internal services.
+    owner: Edge
+    system: Platform
+    lifecycle: production
+    repo: https://example.org/platform/gateway
+    docs: https://example.org/docs/gateway
+    runbook: https://example.org/runbooks/gateway
+  - id: console
+    name: Developer Console
+    purpose: Lets engineers explore and manage their projects.
+    owner: Developer Experience
+    system: Platform
+    lifecycle: production
+    repo: https://example.org/platform/console
+    docs: https://example.org/docs/console
+    runbook: https://example.org/runbooks/console
+  - id: identity
+    name: Identity Service
+    purpose: Manages accounts, sessions and access policies for internal applications.
+    owner: Security
+    system: Identity
+    lifecycle: production
+    repo: https://example.org/platform/identity
+    docs: https://example.org/docs/identity
+    runbook: https://example.org/runbooks/identity
+  - id: registry
+    name: Project Registry
+    purpose: Stores project metadata and ownership records.
+    owner: Developer Experience
+    system: Platform
+    lifecycle: production
+    repo: https://example.org/platform/registry
+    docs: https://example.org/docs/registry
+    runbook: https://example.org/runbooks/registry
+  - id: search
+    name: Search API
+    purpose: Finds projects by name and team.
+    owner: Discovery
+    system: Search
+    lifecycle: production
+    repo: https://example.org/platform/search
+    docs: https://example.org/docs/search
+    runbook: https://example.org/runbooks/search
+  - id: indexer
+    name: Index Worker
+    purpose: Updates the search index when a project changes.
+    owner: Discovery
+    system: Search
+    lifecycle: production
+    repo: https://example.org/platform/indexer
+    docs: https://example.org/docs/indexer
+  - id: audit
+    name: Audit Log
+    purpose: Records changes to accounts and project metadata.
+    owner: Security
+    system: Identity
+    lifecycle: production
+    repo: https://example.org/platform/audit
+    docs: https://example.org/docs/audit
+    runbook: https://example.org/runbooks/audit
+  - id: metrics
+    name: Metrics Pipeline
+    purpose: Aggregates platform usage metrics.
+    owner: Observability
+    system: Telemetry
+    lifecycle: experimental
+    repo: https://example.org/platform/metrics
+  - id: events
+    name: Event Router
+    purpose: Delivers structured events to subscribed services.
+    owner: Platform
+    system: Telemetry
+    lifecycle: production
+    repo: https://example.org/platform/events
+    docs: https://example.org/docs/events
+    runbook: https://example.org/runbooks/events
+  - id: jobs
+    name: Job Scheduler
+    purpose: Runs scheduled tasks and reports execution status.
+    owner: Platform
+    system: Automation
+    lifecycle: production
+    repo: https://example.org/platform/jobs
+    docs: https://example.org/docs/jobs
+    runbook: https://example.org/runbooks/jobs
+
+contracts:
+  - { id: authorize, name: Authorize, kind: grpc, provider: identity, schema: v2, source: https://example.org/identity/policy.proto }
+  - { id: list-projects, name: GET /projects, kind: http, provider: registry, schema: v1, source: https://example.org/registry/openapi.yaml }
+  - { id: query, name: GET /search, kind: http, provider: search, schema: v1, source: https://example.org/search/openapi.yaml }
+  - { id: update, name: UpsertIndex, kind: grpc, provider: search, schema: v2, source: https://example.org/search/index.proto }
+  - { id: changes, name: project.changed, kind: event, provider: events, schema: v1, source: https://example.org/events/projects.json }
+  - { id: completed, name: job.completed, kind: event, provider: jobs, source: https://example.org/jobs/status.json }
+
+links:
+  - { contract: authorize, consumer: gateway, source: https://example.org/gateway/auth.go, verified: 2026-12-10 }
+  - { contract: authorize, consumer: console, source: https://example.org/console/auth.ts, verified: 2026-12-10 }
+  - { contract: list-projects, consumer: console, source: https://example.org/console/projects.ts, verified: 2026-12-10 }
+  - { contract: query, consumer: console, source: https://example.org/console/search.ts, verified: 2026-12-10 }
+  - { contract: update, consumer: indexer, source: https://example.org/indexer/main.go, verified: 2026-12-10 }
+  - { contract: changes, consumer: audit, source: https://example.org/audit/events.go, verified: 2026-12-10 }
+  - { contract: changes, consumer: metrics, source: https://example.org/metrics/events.go, verified: 2026-12-10 }
+  - { contract: completed, consumer: metrics, source: https://example.org/metrics/jobs.go, verified: 2026-12-10 }
+
+checks:
+  - contract: authorize
+    consumer: gateway
+    given: The client has a valid session but no access to the project.
+    action: Request the project through the gateway.
+    expected: The gateway rejects the request before reaching the project service.
+    test: https://example.org/gateway/auth_test.go
+  - contract: list-projects
+    consumer: console
+    given: A user belongs to two projects.
+    action: Open the developer console.
+    expected: Exactly those two projects appear.
+    test: https://example.org/console/projects.test.ts
+  - contract: changes
+    consumer: audit
+    given: An event has already been processed.
+    action: Deliver the same event again.
+    expected: The audit log contains one entry.
+    test: https://example.org/audit/events_test.go

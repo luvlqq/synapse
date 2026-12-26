@@ -1,98 +1,171 @@
-# Командный портал Synapse 0.6
+# Synapse team portal
 
-**Русский** · [English](https://github.com/luvlqq/synapse/blob/master/server/README.en.md) · [На главную](https://github.com/luvlqq/synapse)
+[Русский](README.ru.md) · **English** · [Project overview](../README.md)
 
-[Запуск](#быстрый-запуск-на-macos) · [Терминал](#создание-и-запуск-из-терминала) · [Доступ](#роли-и-ключи) · [Шаблоны](#репозитории-и-шаблоны) · [Git](#работа-с-git) · [Эксплуатация](#эксплуатация) · [API](#http-api)
+Run a shared service catalog with three roles, an audit log, repository imports and HTTP starter projects. Each server hosts one project. The binary includes the web UI and templates. Install Git if you want to connect a catalog repository.
 
-Один экземпляр сервера ведёт каталог одного проекта. Веб-интерфейс и шаблоны встроены в `synapse-server`. Для запуска нужен только этот файл. Для чтения ветки нужен также Git.
+[Command line](#run-from-the-command-line) · [Mac launcher](#quick-start-on-macos) · [Services](#create-a-service) · [Access](#manage-access) · [Git](#publish-catalog-changes-through-git) · [Operations](#run-a-shared-instance) · [API](#http-api)
 
-## Быстрый запуск на macOS
+## Get the tools
 
-1. Распакуйте архив целиком. Откройте `Synapse Portal.command` рядом с `synapse-server`.
-2. При первом запуске выберите **1** для пустого каталога «Моя команда» или **2** для отдельного примера «Бронирования». Выбор сохраняется. В примере вымышленные данные, а изменения и выдача токенов настоящие.
-3. Сохраните показанный один раз токен `admin` в менеджере паролей. Откройте [локальный портал](http://127.0.0.1:8787/) после появления адреса в терминале. Вставьте токен. Обновляйте список кнопкой рядом с заголовком «Сервисы». При перезагрузке вкладки потребуется снова войти.
-4. Нажмите «Создать сервис». Выберите Go или Node.js, заполните ID, название, назначение и команду. После сохранения скачайте ZIP из карточки. Внутри есть README с командами запуска, тесты, Dockerfile, OpenAPI и отдельный `catalog.yaml`. Для сборки нужны Go 1.22+ или Node.js 22+ соответственно.
-5. Для остановки нажмите Ctrl+C. Повторный запуск открывает прежнюю базу. Данные хранятся в `~/Library/Application Support/dev.synapse.catalog/portal`, отдельно от архива.
+Download the archive for your system and CPU from [Synapse 0.6.0](https://github.com/luvlqq/synapse/releases/tag/v0.6.0). Extract it and open a terminal in the folder containing the binaries.
 
-Для подключения репозитория каталога или своего имени проекта используйте команды ниже с отдельной новой папкой. Их можно запускать из распакованного архива. В исходниках выполните `cargo build --locked --release -p synapse-server` и перейдите в `target/release`.
+| Tool | Purpose |
+|---|---|
+| `synapse-server` | Host the catalog and its web interface |
+| `synapse-check` | Check a Git catalog locally or in CI |
+| `synapse-mcp` | Query a catalog from a compatible coding assistant |
 
-## Создание и запуск из терминала
+Linux and macOS users can run the commands below directly. The macOS Apple Silicon bundle also includes `Synapse.app` and a [launcher](#quick-start-on-macos). The UI is in Russian. This guide pairs the on-screen labels with their English meanings.
 
-Выберите одну команду инициализации. Укажите новую папку вне репозиториев и общих дисков. Родительская папка должна существовать. Для Git замените путь, имя локальной ветки и ожидаемый `project.id`.
+<details>
+<summary>Build the three tools from source instead</summary>
+
+Run these commands from the Synapse source root with Rust, Cargo and a C compiler installed.
 
 ```sh
-./synapse-server init "$HOME/synapse-team" --new platform "Платформа"
-./synapse-server init "$HOME/synapse-team" --git /absolute/path/to/catalog main booking
-./synapse-server init "$HOME/synapse-team" --demo
+cargo build --locked --release -p synapse-server -p synapse-core --bins
+cd target/release
 ```
 
-Команда печатает только личный токен первого администратора. Не отправляйте его в логи или чат. Существующую папку `init` не перезапишет. Если инициализация из Git не удалась, проверьте состояние клона командой `./synapse-check /absolute/path/to/catalog main` и соответствие ID проекта.
+</details>
+
+## Run from the command line
+
+Run `init` once. Choose a new private data directory outside repositories and shared drives. Its parent must exist. On success, `init` prints the administrator's token **once**. Save it in a password manager and keep it out of logs and chat. To restart the server, repeat only `serve`.
+
+**Linux and macOS**
 
 ```sh
+./synapse-server init "$HOME/synapse-team" --new platform "Platform"
 ./synapse-server serve "$HOME/synapse-team" 127.0.0.1:8787
 ```
 
-Сервер выводит адрес после открытия порта. При ошибке проверьте свободный порт, доступ к папке и наличие другого процесса. Для запуска двух проектов укажите разные папки и порты. Чтобы добавить кнопку в раздел «Проекты» настольного клиента, запустите его с адресом портала. Допускаются HTTPS или локальный HTTP без пути, учётных данных и параметров.
+**Windows PowerShell**
+
+```powershell
+.\synapse-server.exe init "$HOME\synapse-team" --new platform "Platform"
+.\synapse-server.exe serve "$HOME\synapse-team" 127.0.0.1:8787
+```
+
+To start with a different data source, replace `--new platform "Platform"` in the first command before initializing.
+
+| Option | Data source |
+|---|---|
+| `--new platform "Platform"` | Empty catalog. Choose your own project ID and display name. |
+| `--git /absolute/path/to/catalog main platform` | Latest commit on a local branch. Supply your clone path, branch name and exact `project.id`. |
+| `--demo` | Editable sample catalog for trying the portal. |
+
+New project IDs, service IDs and usernames accept up to 63 characters from `a–z`, `0–9` and `-`. Start with a letter and end with a letter or digit. The server refuses to overwrite an existing data directory. If Git initialization fails, run `./synapse-check /absolute/path/to/catalog main` and verify the project ID. For Windows commands below, use `.\synapse-check.exe` and `.\synapse-server.exe`.
+
+Open the URL printed in the terminal and paste your token into **Личный токен** (Personal token). Select **Войти** (Sign in), then [register a service](#create-a-service). Stop the process with **Ctrl+C**.
+
+If startup fails, check directory permissions, the port, and whether another process is using the same data directory. Give each project its own directory and port.
+
+## Quick start on macOS
+
+1. Extract the entire archive and open `Synapse Portal.command` next to `synapse-server`.
+2. Choose **1** for an empty team catalog or **2** to explore a sample catalog. The launcher remembers your choice. The example uses fictional data, but the server saves your changes and issues real access tokens.
+3. Save the **admin token** in a password manager. The terminal prints it once. When the address appears, open [the local portal](http://127.0.0.1:8787/) and paste the token into **Личный токен**.
+4. [Create a service](#create-a-service) or explore the catalog. Use the refresh button next to **Сервисы** (Services) to see changes. Reloading the browser tab signs you out.
+5. Press **Ctrl+C** in the terminal to stop the server. Reopen the launcher to resume. Your catalog lives in `~/Library/Application Support/dev.synapse.catalog/portal`, outside the application folder.
+
+To add a portal button to **Проекты** (Projects) in the desktop app, run the following command from the extracted macOS archive. The URL must use HTTPS or local HTTP. Omit paths, credentials, query strings, and fragments.
 
 ```sh
 SYNAPSE_PORTAL_URL=http://127.0.0.1:8787 ./Synapse.app/Contents/MacOS/synapse-desktop
 ```
 
-## Роли и ключи
+## Create a service
 
-| Возможность | Наблюдатель | Редактор | Администратор |
+Choose **Создать сервис** (Create service). For a new HTTP service, select a template and enter an ID such as `search-api`, a name, a purpose, and the owning team. The ID and template are fixed once you save.
+
+If the repository field is empty, the portal uses `repo://search-api` for this example. You can update the link after publishing the code.
+
+Select **Скачать ZIP** (Download ZIP) on the service card. Extract the archive, open the service directory, and use the commands for your template.
+
+| Template | Requirement | Test | Start |
 |---|---|---|---|
-| Каталог, поиск, качество, экспорт YAML | Да | Да | Да |
-| Создание и изменение записей портала, ZIP | — | Да | Да |
-| Отмена регистрации, импорт из GitHub и GitLab, обновление из Git | — | — | Да |
-| Выдача и отзыв доступа, смена ролей, журнал | — | — | Да |
+| Go · HTTP | Go 1.22+ | `go test ./...` | `go run .` |
+| Node.js · HTTP | Node.js 22+ | `node --test` | `node server.js` |
 
-Администратор открывает «Доступ», создаёт пользователя и передаёт ему личный токен по защищённому каналу. Каждый токен открывает всю видимую часть проекта в рамках роли. Роль назначается на сервере. Токен действует до отзыва. Для замены обычного токена отзовите доступ и создайте пользователя снова. Свой доступ и учётную запись `admin` из веб-интерфейса менять нельзя. В журнале сохраняются последние 200 изменений и успешных просмотров репозиториев.
-
-Если потерян токен `admin`, остановите процесс и выполните команду с фактической папкой данных, например для запуска через Finder.
+In a second terminal, check the endpoint registered in the catalog.
 
 ```sh
-./synapse-server rotate-admin "$HOME/Library/Application Support/dev.synapse.catalog/portal"
+curl -i http://127.0.0.1:8080/health
 ```
 
-Новый токен появится один раз. Старый перестанет действовать. Если папка занята, проверьте, остановлен ли сервер. Не удаляйте файл блокировки у работающего процесса.
+Expect HTTP 200 and `{"status":"ok"}`. If port 8080 is busy, set `PORT=8081` before the start command and adjust the URL. In PowerShell use `curl.exe` and set `$env:PORT = '8081'` before starting the service. Stop it with **Ctrl+C**.
 
-## Репозитории и шаблоны
+The ZIP also contains a README, Dockerfile, OpenAPI definition, and standalone `catalog.yaml`. Use your team's workflow to create a remote repository, push the code, and deploy it. Synapse leaves those steps to you.
 
-В форме создания раскройте «Импорт из GitHub или GitLab». Для [GitHub](https://docs.github.com/en/rest/repos/repos#get-a-repository) укажите `owner/repo`, для [GitLab.com](https://docs.gitlab.com/api/projects/#retrieve-a-project) — `group/subgroup/repo`. Вводите путь без хоста и суффикса `.git`. Предпросмотр запрашивает метаданные одного репозитория. Проверьте поля и укажите команду перед сохранением. Описание и ссылка после сохранения видны всем участникам проекта.
+### Register an existing repository
 
-Для закрытых репозиториев задайте в окружении процесса `SYNAPSE_GITHUB_TOKEN` или `SYNAPSE_GITLAB_TOKEN` через менеджер секретов. Дайте только чтение метаданных нужных репозиториев. Администраторы портала смогут просматривать доступные этим токенам метаданные. Без токенов запросы анонимные. Используются прямые HTTPS-запросы к api.github.com и gitlab.com без перенаправлений. При ошибке проверьте права, путь, лимиты провайдера и исходящий доступ.
+Select **Без шаблона** (No template). Enter the service details manually or, as an administrator, expand **Импорт из GitHub или GitLab**. Select a provider and enter a repository path without a host or `.git` suffix.
 
-Если оставить репозиторий пустым, портал подставит `repo://ID`. Шаблон регистрирует HTTP-контракт `GET /health`. Скачанный проект можно проверить и опубликовать через обычный процесс команды. Synapse не создаёт удалённый репозиторий, не отправляет код и не запускает развёртывание. После публикации обновите ссылку в карточке. Для простой регистрации существующего сервиса выберите «Без шаблона».
+| Provider | Example path |
+|---|---|
+| [GitHub](https://docs.github.com/en/rest/repos/repos#get-a-repository) | `owner/repo` |
+| [GitLab.com](https://docs.gitlab.com/api/projects/#retrieve-a-project) | `group/subgroup/repo` |
 
-## Работа с Git
+Click **Загрузить данные** (Load metadata), review the suggested fields, and add the owning team. Everyone with catalog access can see the saved description and link.
 
-При инициализации `--git` сервер читает только коммит локальной ветки и связанные решения. После перезапуска доступен сохранённый снимок. Рабочие файлы, черновики и другие ветки не публикуются. Каталог из Git редактируется через обычный процесс ревью. Сервер не выполняет fetch, checkout, commit или push.
+For private repositories, use your secrets manager to supply `SYNAPSE_GITHUB_TOKEN` or `SYNAPSE_GITLAB_TOKEN` to the server process. Restrict each token to the read access needed for the intended repositories. All portal administrators can preview metadata accessible to those tokens. Requests without a token are anonymous. The server contacts api.github.com and gitlab.com directly over HTTPS and rejects redirects. For failed previews, check the path, permissions, provider rate limits, and outbound connectivity.
 
-1. Добавьте сервис в портале. Участники сразу увидят его после обновления списка. ID и шаблон закреплены при создании.
-2. Скачайте YAML и сравните с `catalog.yaml` своего клона. Перенесите нужные изменения в ветку для ревью. Экспорт содержит весь каталог, файлы `decisions/*.md` остаются в Git отдельно. В пустом проекте экспорт доступен после первого сервиса.
-3. После слияния обновите локальную ветку на сервере и нажмите «Обновить из Git». При совпадении записи дальнейшие правки переходят в Git. ZIP остаётся доступен, пока сервис есть в каталоге. Остальные регистрации портала сохраняются.
-4. При конфликте прежний снимок продолжает работать. Согласуйте поля или отмените незавершённую регистрацию через карточку и повторите обновление. Отмена убирает запись и доступ к её ZIP. Сохраните нужные файлы заранее.
+## Manage access
 
-## Эксплуатация
+| Capability | Viewer | Editor | Admin |
+|---|:---:|:---:|:---:|
+| Browse, search, inspect quality issues, export YAML | ✓ | ✓ | ✓ |
+| Create and edit portal entries, download starter ZIPs | — | ✓ | ✓ |
+| Cancel registrations, preview repositories, sync Git | — | — | ✓ |
+| Issue or revoke tokens, change roles, view the audit log | — | — | ✓ |
 
-Сервер слушает только loopback. Для совместной работы разместите его на одном доверенном хосте за HTTPS-прокси на отдельном домене. Передавайте заголовок `Authorization`, отключите кэширование, исключите заголовки авторизации и тела запросов и ответов из логов. Ограничьте входящий трафик, время ожидания и частоту запросов на прокси. Локальный Git-клон должен быть доверенным. Процессу достаточно чтения клона и записи в каталог состояния.
+Under **Доступ** (Access), enter a username, choose a role, and click **Выдать токен** (Issue token). Share the token through a secure channel. It grants project-wide access according to the current role and remains valid until revoked. To replace a user's token, revoke access and recreate the account.
 
-Данные и хеши случайных ключей находятся в `state.json` в закрытой папке (0700 на Unix). Сервер рассчитан на один процесс и локальную файловую систему. Для резервной копии остановите процесс и скопируйте папку в защищённое хранилище. Проверяйте восстановление в отдельной папке и на другом порту. Сохраните права доступа и путь к клону. При откате возвращаются роли и ключи на дату копии. До открытия доступа проверьте участников, отзовите устаревшие ключи и смените токен администратора.
+The web UI protects your own account and the built-in `admin` account from role changes and removal. **Журнал** (Audit log) lists the latest 200 changes and successful repository previews.
+
+**Lost the admin token?** Stop the server and pass the same directory you used for `serve`. For the macOS launcher, replace the path below with `"$HOME/Library/Application Support/dev.synapse.catalog/portal"`.
+
+```sh
+./synapse-server rotate-admin "$HOME/synapse-team"
+```
+
+Save the new token immediately. The old one stops working. If the directory is locked, check for a running server before retrying. Leave the lock file intact.
+
+## Publish catalog changes through Git
+
+With `--git`, Synapse reads the selected local branch's committed catalog and decision files. Drafts and other branches stay private. Restarts reuse the saved snapshot. Synapse never runs fetch, checkout, commit, or push.
+
+1. **Register a service.** Teammates see the entry when they refresh the catalog.
+2. **Prepare a review.** Click **Скачать YAML** (Download YAML) and compare the export with `catalog.yaml` in your clone. Copy the intended changes into a review branch. The export covers the entire catalog. Decision files remain separate in `decisions/*.md`. Export becomes available after the first service is added.
+3. **Sync after merge.** Update the server's local branch, then click **Обновить из Git** (Refresh from Git) as an administrator. Once the service entry matches, make future edits through Git. Its ZIP stays available while the service remains in the catalog. Other pending registrations survive the sync.
+4. **Resolve conflicts.** The previous snapshot stays available if sync fails. Reconcile conflicting fields or save any ZIP you need and cancel the pending registration from its card. Cancellation removes the portal entry and its ZIP. Retry the sync.
+
+## Run a shared instance
+
+Synapse listens on loopback only. For team access, run a single process on a trusted host with local storage and an HTTPS reverse proxy on a dedicated domain. Forward the `Authorization` header, disable caching, and exclude authorization headers and request and response bodies from logs. Set request size limits, timeouts, and rate limits at the proxy. The process needs read access to a trusted catalog clone and write access to its private data directory.
+
+The directory contains `state.json`, including account roles and token hashes. Keep it private (`0700` on Unix). On Windows, check inherited permissions and restrict access to the server account. Stop the server before copying the directory to secure backup storage. Test restoration in a separate directory on a different port, preserving permissions and the path to the Git clone.
+
+> **Restoring a backup also restores old access grants.** Review accounts, revoke obsolete tokens, and rotate the admin token before reopening access.
 
 ## HTTP API
 
-Передавайте личный ключ в заголовке `Authorization: Bearer <token>`. Тела запросов в JSON ограничены 32 КиБ. При 401 войдите заново, при 403 проверьте роль, при 409 перечитайте данные перед повтором.
+Use `Authorization: Bearer <token>` for API requests. Send JSON bodies with `Content-Type: application/json`. The body limit is 32 KiB. For **401**, sign in again. For **403**, check your role. For **409**, reload the affected data and reconcile changes before retrying.
 
-| Запрос | Результат или тело запроса |
+| Request | Response or request body |
 |---|---|
-| `GET /api/catalog` | Пользователь, каталог, проверки качества, источник, версия, ревизия, шаблоны и список редактируемых ID |
-| `GET /api/export` | Файл catalog.yaml |
-| `POST /api/services`, `PUT /api/services/{id}` | `{service, template, revision}`. Поля сервиса как в YAML. Шаблон `go-http`, `node-http` или `null` |
-| `DELETE /api/services/{id}` | `{revision}` для отмены регистрации |
-| `GET /api/services/{id}/archive` | ZIP проекта по шаблону |
-| `POST /api/integrations/preview` | `{provider, repository}` для `github` или `gitlab` |
-| `POST /api/sync` | `{}` для обновления снимка Git |
-| `GET /api/users`, `POST /api/users` | Список участников или создание по `{name, role}` с однократной выдачей ключа. Роли `viewer`, `editor`, `admin` |
-| `PUT /api/users/{name}`, `DELETE /api/users/{name}` | `{role, revision}` или `{revision}`. Используйте ревизию из списка участников |
-| `GET /api/audit` | Журнал от новых записей к старым |
+| `GET /api/catalog` | Current user, catalog, quality issues, source, version, revision, templates, and editable IDs |
+| `GET /api/export` | The project's `catalog.yaml` |
+| `POST /api/services` or `PUT /api/services/{id}` | `{service, template, revision}` using the catalog's service fields and `go-http`, `node-http`, or `null` |
+| `DELETE /api/services/{id}` | `{revision}` to cancel a portal registration |
+| `GET /api/services/{id}/archive` | Starter project ZIP |
+| `POST /api/integrations/preview` | `{provider, repository}` with `github` or `gitlab` |
+| `POST /api/sync` | `{}` to refresh the Git snapshot |
+| `GET /api/users` | Accounts and the access list revision |
+| `POST /api/users` | `{name, role}` with `viewer`, `editor`, or `admin`. The response includes the token once. |
+| `PUT /api/users/{name}` or `DELETE /api/users/{name}` | `{role, revision}` or `{revision}` respectively |
+| `GET /api/audit` | Audit events, newest first |
+
+Use the revision from `GET /api/catalog` for services and the revision from `GET /api/users` for account changes. They advance independently.
