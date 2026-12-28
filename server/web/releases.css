@@ -1,0 +1,54 @@
+.release-form fieldset {
+  display: grid;
+  padding: 10px 12px;
+  max-height: 34dvh;
+  overflow: auto;
+  gap: 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-width: 0;
+  margin: 0;
+}
+.release-form fieldset label { display: flex; align-items: center; gap: 9px; color: var(--fg) }
+.release-form input[type=checkbox] { width: 17px; height: 17px; flex: none; accent-color: var(--blue) }
+.release-form select { width: 100% }
+.release-header select { max-width: 46%; text-overflow: ellipsis }
+.release-summary { padding: 18px 22px; background: var(--panel); border-radius: 10px }
+.release-summary > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 18px }
+.release-summary > div:first-child { justify-content: space-between }
+.release-summary small { margin-top: 5px }
+.release-summary code { display: block; margin-top: 8px; overflow-wrap: anywhere }
+.release-summary progress { width: 100%; height: 11px; accent-color: var(--green); margin: 15px 0 7px }
+.release-summary span { font-size: 13px }
+.release-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(255px, 30%);
+  gap: clamp(20px, 3vw, 55px);
+  margin-top: 25px;
+}
+.release-body h3:first-child { margin-top: 0; border-top: 0; padding-top: 0 }
+.release-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.release-step strong { display: block; margin: 5px 0; font-size: 15px }
+.release-step p { white-space: pre-line; color: #c8d2e0; line-height: 1.55; margin: 2px 0 6px }
+.release-actions { display: grid; align-content: start; gap: 4px }
+.release-body button { font-size: 13px }
+.release-body .release-link { color: var(--blue); background: transparent; padding: 4px; border: 0 }
+.release-body .release-link:hover { color: var(--fg); text-decoration: underline }
+.release-scope .release-link { text-align: left; font-size: 14px; padding: 0 }
+.release-scope > .release-link { margin-top: 8px }
+.release-service { margin: 14px 0; padding-left: 12px; border-left: 2px solid var(--selected) }
+@media (max-width: 1120px) {
+  .release-step { grid-template-columns: minmax(0, 1fr) }
+  .release-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+}
+@media (max-width: 800px) {
+  .release-header select { order: 2; flex: 1 1 100%; max-width: 100%; margin-top: 8px }
+  .release-summary { padding: 14px }
+  .release-body { grid-template-columns: minmax(0, 1fr) }
+}

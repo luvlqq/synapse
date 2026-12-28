@@ -10,7 +10,7 @@
   <b>English</b> · <a href="README.ru.md">Русский</a>
 </p>
 <p align="center">
-  <a href="https://github.com/luvlqq/synapse/releases/tag/v0.6.0">Download 0.6.0</a> ·
+  <a href="https://github.com/luvlqq/synapse/releases/tag/v1.0.0">Download 1.0.0</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="server/README.md">Team portal</a> ·
   <a href="docs/guide.en.md">Desktop, CI and MCP</a>
@@ -36,6 +36,12 @@
 The catalog records three QA scenarios for eight connections. Select a gap to add the missing scenario or link a test. Coverage here measures what the team has documented.
 
 </details>
+
+## Project work in Synapse 1.0
+
+In the [team portal](server/README.md#project-work), create a task from a quality finding, link debt to a contract and track each consumer through a migration. Compare commits or choose contracts by hand. The release plan shows whose checks are outstanding. The example below uses demonstration data.
+
+![Project overview with the debt trend, risks, assigned work and an upcoming release](docs/screenshots/overview.png)
 
 ## A shared catalog for your team
 
@@ -67,16 +73,18 @@ Viewers can browse and export the catalog. Editors can register services and dow
 
 ## Quick start
 
-Download and extract a [Synapse 0.6.0 release](https://github.com/luvlqq/synapse/releases/tag/v0.6.0). Every archive includes the web server, CI checker, MCP server and English and Russian setup guides.
+[Back up the data directory](server/README.md#upgrades-and-capacity) before upgrading from 0.6.
+
+Download and extract a [Synapse 1.0.0 release](https://github.com/luvlqq/synapse/releases/tag/v1.0.0). Every archive includes the web server, CI checker, MCP server and English and Russian setup guides.
 
 | Platform | Download | Includes |
 |---|---|---|
-| macOS · Apple Silicon | [ARM64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-macos-arm64.zip) | Desktop app, portal launcher and all three tools |
-| Linux · Intel or AMD | [x86-64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-x86_64.tar.gz) | Server and CLI tools |
-| Linux · ARM | [ARM64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-arm64.tar.gz) | Server and CLI tools |
-| Windows · Intel or AMD | [x86-64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-windows-x86_64.zip) | Server and CLI tools |
+| macOS · Apple Silicon | [ARM64 ZIP](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-macos-arm64.zip) | Desktop app, portal launcher and all three tools |
+| Linux · Intel or AMD | [x86-64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-linux-x86_64.tar.gz) | Server and CLI tools |
+| Linux · ARM | [ARM64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-linux-arm64.tar.gz) | Server and CLI tools |
+| Windows · Intel or AMD | [x86-64 ZIP](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-windows-x86_64.zip) | Server and CLI tools |
 
-[SHA-256 checksums](https://github.com/luvlqq/synapse/releases/download/v0.6.0/SHA256SUMS) · [Build from source](server/README.md#get-the-tools)
+[SHA-256 checksums](https://github.com/luvlqq/synapse/releases/download/v1.0.0/SHA256SUMS) · [Build from source](server/README.md#get-the-tools)
 
 **Start the web portal** from a terminal in the extracted folder. Choose a new data directory. Save the admin token printed by the first command. You will see it only once.
 

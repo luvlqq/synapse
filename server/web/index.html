@@ -6,7 +6,10 @@
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
   <title>Synapse — портал разработчика</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/work.css">
+  <link rel="stylesheet" href="/releases.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -18,6 +21,18 @@
         <circle cx="26.5" cy="16" r="3.1"/><circle cx="16" cy="26.5" r="3.1"/>
       </g>
     </symbol>
+    <symbol id="icon-overview" viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></symbol>
+    <symbol id="icon-tasks" viewBox="0 0 24 24"><path d="M4 6l2 2 4-5m3 3h7M4 14l2 2 4-5m3 3h7M4 21h16"/></symbol>
+    <symbol id="icon-debt" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.1"/></symbol>
+    <symbol id="icon-releases" viewBox="0 0 24 24"><path d="M5 21V4l5-1 5 2 5-1v11l-5 1-5-2-5 1"/></symbol>
+    <symbol id="icon-migrations" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M3 17h17M8 13l-4 4 4 4"/></symbol>
+    <symbol id="icon-incidents" viewBox="0 0 24 24"><path d="M9 3h6l6 6v6l-6 6H9l-6-6V9zM12 7v6m0 3v.1"/></symbol>
+    <symbol id="icon-map" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 15h6v6h-6zM9 6h6q3 0 3 3v6M6 9v6q0 3 3 3h6"/></symbol>
+    <symbol id="icon-contracts" viewBox="0 0 24 24"><path d="M7 6l-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></symbol>
+    <symbol id="icon-quality" viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 5 9 10 9-5 9-10V6zM8 12l3 3 5-6"/></symbol>
+    <symbol id="icon-decisions" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v6h5M8 12h8m-8 4h6"/></symbol>
+    <symbol id="icon-guide" viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M9 4h4v4H9zM13 16h4v4h-4z"/></symbol>
     <symbol id="box" viewBox="0 0 24 24">
       <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>
     </symbol>
@@ -35,7 +50,7 @@
     <form id="login" autocomplete="off">
       <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Synapse</div>
       <h1>Вход в портал</h1>
-      <p>Откройте каталог сервисов вашей команды.</p>
+      <p>Откройте рабочее пространство вашей команды.</p>
       <label for="key">Личный токен</label>
       <input id="key" type="password" autocomplete="off" required autofocus aria-describedby="hint">
       <small id="hint">Токен выдаёт администратор команды. После обновления страницы потребуется войти снова.</small>
@@ -70,12 +85,26 @@
       <aside>
         <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Synapse</div>
         <div class="project"><strong id="project"></strong><small id="version"></small></div>
-        <nav aria-label="Разделы">
-          <button data-page="services" aria-current="page"><svg aria-hidden="true"><use href="#box"/></svg>Сервисы</button>
+        <button id="menu" aria-controls="sections" aria-expanded="false">Разделы</button>
+        <nav id="sections" aria-label="Разделы">
+          <button data-page="overview" aria-current="page"><svg aria-hidden="true"><use href="#icon-overview"/></svg>Обзор</button>
+          <button data-page="tasks"><svg aria-hidden="true"><use href="#icon-tasks"/></svg>Задачи</button>
+          <button data-page="debt"><svg aria-hidden="true"><use href="#icon-debt"/></svg>Техдолг</button>
+          <button data-page="releases"><svg aria-hidden="true"><use href="#icon-releases"/></svg>Релизы</button>
+          <button data-page="migrations"><svg aria-hidden="true"><use href="#icon-migrations"/></svg>Миграции</button>
+          <button data-page="incidents"><svg aria-hidden="true"><use href="#icon-incidents"/></svg>Инциденты</button>
+          <button data-page="services"><svg aria-hidden="true"><use href="#box"/></svg>Сервисы</button>
+          <button data-page="map"><svg aria-hidden="true"><use href="#icon-map"/></svg>Карта связей</button>
+          <button data-page="contracts"><svg aria-hidden="true"><use href="#icon-contracts"/></svg>Контракты</button>
+          <button data-page="quality"><svg aria-hidden="true"><use href="#icon-quality"/></svg>Качество</button>
+          <button data-page="decisions"><svg aria-hidden="true"><use href="#icon-decisions"/></svg>Решения</button>
+          <button data-page="guide"><svg aria-hidden="true"><use href="#icon-guide"/></svg>Знакомство</button>
+          <button data-page="settings"><svg aria-hidden="true"><use href="#icon-settings"/></svg>Настройки</button>
           <button data-page="access" data-admin><svg aria-hidden="true"><use href="#users"/></svg>Доступ</button>
           <button data-page="audit" data-admin><svg aria-hidden="true"><use href="#history"/></svg>Журнал</button>
         </nav>
         <div class="tools">
+          <button id="update"><svg aria-hidden="true"><use href="#refresh-icon"/></svg>Обновить данные</button>
           <button id="export"><svg aria-hidden="true"><use href="#save"/></svg>Скачать YAML</button>
           <button id="sync"><svg aria-hidden="true"><use href="#refresh-icon"/></svg>Обновить из Git</button>
         </div>
@@ -87,7 +116,19 @@
 
       <main id="content">
         <p id="error" role="alert"></p>
-        <section id="services">
+        <section id="overview"></section>
+        <section id="tasks" hidden></section>
+        <section id="debt" hidden></section>
+        <section id="releases" hidden></section>
+        <section id="migrations" hidden></section>
+        <section id="incidents" hidden></section>
+        <section id="map" hidden></section>
+        <section id="contracts" hidden></section>
+        <section id="quality" hidden></section>
+        <section id="decisions" hidden></section>
+        <section id="guide" hidden></section>
+        <section id="settings" hidden></section>
+        <section id="services" hidden>
           <header>
             <h1>Сервисы <span id="total"></span></h1>
             <button id="refresh" aria-label="Обновить каталог" title="Обновить каталог"><svg aria-hidden="true"><use href="#refresh-icon"/></svg></button>

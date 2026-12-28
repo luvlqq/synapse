@@ -1,3 +1,7 @@
+import { issueUrl, renderProject, serviceWork, suggestWork } from './project.js'
+import { openItem, renderWork } from './work.js'
+import { renderReleases } from './releases.js'
+
 export function filterServices(services, query, owner, lifecycle) {
   const term = query.trim().toLowerCase()
   return services.filter(s =>
@@ -75,6 +79,13 @@ export function canExportCatalog(catalog) {
 const roles = { viewer: 'Наблюдатель', editor: 'Редактор', admin: 'Администратор' }
 const stages = { production: 'В эксплуатации', experimental: 'Эксперимент', deprecated: 'Устарел' }
 const actions = {
+  'task.create': 'Создание задачи', 'task.update': 'Изменение задачи', 'task.comment': 'Комментарий к задаче',
+  'debt.create': 'Регистрация долга', 'debt.update': 'Изменение долга', 'debt.comment': 'Комментарий к долгу',
+  'migration.start': 'Начало миграции', 'migration.progress': 'Ход миграции',
+  'release.create': 'Создание релиза', 'release.check': 'Проверка релиза',
+  'policy.add': 'Запрет зависимости', 'policy.remove': 'Отмена запрета',
+  'incident.create': 'Регистрация инцидента', 'incident.update': 'Изменение инцидента',
+  'integration.issue': 'Проверка внешней задачи',
   init: 'Инициализация портала', 'rotate-admin': 'Замена токена администратора',
   'service.create': 'Добавление сервиса', 'service.update': 'Изменение сервиса',
   'service.delete': 'Отмена регистрации сервиса',
@@ -125,12 +136,35 @@ function dashboard(api, initial, leave) {
   const modal = $('create')
   const form = $('service')
   let current, selected, gaps, editing
+  let page = 'overview'
+  const tabs = root.querySelectorAll('nav button')
+  const ctx = {
+    get snapshot() { return current },
+    el, link, run, go, issueUrl, rules, filters: {},
+    openItem: fields => openItem(ctx, fields),
+    service(id) {
+      $('query').value = $('stage').value = $('owner').value = ''
+      go('services')
+      listServices()
+      const service = current.catalog.services.find(s => s.id === id)
+      if (service) inspect(service)
+    },
+    async mutate(path, fields) {
+      const result = await api.request(path, 'POST', { ...fields, revision: current.revision })
+      if (path === '/releases') ctx.filters.releaseId = result.id
+      if (fields.change?.action === 'incident') ctx.filters.incident = result.id
+      await refresh()
+      return result
+    },
+    save: change => ctx.mutate('/work', { change }),
+    issueState: id => api.request('/work/' + id + '/issue', 'POST', { revision: current.revision })
+  }
 
   // A single mutation at a time keeps the visible revision in step with the server.
   let pending = false
   async function run(button, task) {
     if (pending) return
-    const alert = modal.open ? $('create-error') : $('error')
+    const alert = root.querySelector('dialog[open] [role=alert]') ?? $('error')
     alert.textContent = ''
     pending = true
     button.disabled = true
@@ -139,7 +173,7 @@ function dashboard(api, initial, leave) {
       await task()
     } catch (error) {
       if (!api.signal.aborted) {
-        const warning = modal.open ? $('create-error') : $('error')
+        const warning = root.querySelector('dialog[open] [role=alert]') ?? $('error')
         warning.textContent = message(error)
         warning.scrollIntoView({ block: 'nearest' })
       }
@@ -191,6 +225,13 @@ function dashboard(api, initial, leave) {
       edit.onclick = () => openService(service)
       controls.append(edit)
     }
+    if (canEditService(current)) {
+      const task = el('button', 'Задача')
+      task.onclick = () => ctx.openItem({ service: id })
+      const debt = el('button', 'Техдолг')
+      debt.onclick = () => ctx.openItem({ kind: 'debt', service: id })
+      controls.append(task, debt)
+    }
     if (canEditService(current) && Object.hasOwn(current.templates, id)) {
       const zip = el('button', 'Скачать ZIP · ' + current.templates[id])
       zip.onclick = () => run(zip, () => download('/services/' + encodeURIComponent(id) + '/archive', id + '-' + current.templates[id] + '.zip'))
@@ -208,6 +249,15 @@ function dashboard(api, initial, leave) {
       controls.append(remove)
     }
     if (controls.childElementCount) details.append(controls)
+    const work = serviceWork(current,id)
+    if (work.length) {
+      details.append(el('h3', 'В работе'))
+      for (const i of work) {
+        const button = el('button', '#' + i.id + ' ' + i.title, 'quiet')
+        button.onclick = () => ctx.openItem(i)
+        details.append(button)
+      }
+    }
     details.append(el('h3', 'Качество описания'))
     const issues = gaps.get(id)
     if (issues) {
@@ -215,6 +265,7 @@ function dashboard(api, initial, leave) {
       for (const issue of issues) {
         const item = el('li', rules[issue.rule] ?? issue.rule)
         if (issue.contract) item.append(' · ', el('code', issue.contract))
+        item.append(suggestWork(ctx, issue))
         list.append(item)
       }
       details.append(list)
@@ -307,12 +358,19 @@ function dashboard(api, initial, leave) {
     const wanted = created ?? selected?.id
     selected = catalog.services.find(s => s.id === wanted)
     listServices()
+    if (!admin && ['access','audit'].includes(page)) go('overview')
+    else paint()
     if (created && selected) inspect(selected)
   }
 
   const refresh = async id => render(await api.request('/catalog'), id)
   $('logout').onclick = () => leave()
   $('refresh').onclick = e => run(e.currentTarget, () => refresh())
+  $('update').onclick = e => run(e.currentTarget, async () => {
+    await refresh()
+    if (page === 'access') await members()
+    if (page === 'audit') await audit()
+  })
   $('export').onclick = e => run(e.currentTarget, () => download('/export', 'catalog.yaml'))
   $('sync').onclick = e => run(e.currentTarget, async () => {
     if (!confirm('Перечитать каталог из Git?')) return
@@ -463,18 +521,34 @@ function dashboard(api, initial, leave) {
     }
   }
   $('reload-audit').onclick = e => run(e.currentTarget, audit)
-  const tabs = root.querySelectorAll('nav button')
+  function paint() {
+    if (['tasks', 'debt', 'migrations'].includes(page)) renderWork(ctx, page, $(page))
+    else if (page === 'releases') renderReleases(ctx, $(page))
+    else if (!['services', 'access', 'audit'].includes(page)) renderProject(ctx, page, $(page))
+    $('menu').textContent = tabsByPage.get(page).textContent + ' ▾'
+  }
+  const tabsByPage = new Map(Array.from(tabs, tab => [tab.dataset.page, tab]))
+  function go(next) {
+    const tab = tabsByPage.get(next)
+    if (!tab || tab.hidden) return
+    $(page).hidden = true
+    tabsByPage.get(page).removeAttribute('aria-current')
+    page = next
+    $(page).hidden = false
+    tab.setAttribute('aria-current', 'page')
+    $('menu').setAttribute('aria-expanded', 'false')
+    if (page === 'services') directory.classList.remove('inspecting')
+    paint()
+    window.scrollTo(0, 0)
+    $(page).querySelector('h1')?.setAttribute('tabindex','-1')
+    $(page).querySelector('h1')?.focus({preventScroll:true})
+  }
+  $('menu').onclick = () => $('menu').setAttribute('aria-expanded', $('menu').getAttribute('aria-expanded') !== 'true')
   for (const tab of tabs) {
     tab.onclick = () => run(tab, async () => {
-      const page = tab.dataset.page
-      if (page === 'access') await members()
-      if (page === 'audit') await audit()
-      for (const button of tabs) {
-        $(button.dataset.page).hidden = button !== tab
-        if (button === tab) button.setAttribute('aria-current', 'page')
-        else button.removeAttribute('aria-current')
-      }
-      if (page === 'services') directory.classList.remove('inspecting')
+      if (tab.dataset.page === 'access') await members()
+      if (tab.dataset.page === 'audit') await audit()
+      go(tab.dataset.page)
     })
   }
   render(initial)
@@ -506,7 +580,7 @@ if (typeof document !== 'undefined') {
       $('entry').hidden = true
       document.body.append($('workspace').content.cloneNode(true))
       dashboard(api, initial, leave)
-      $('query').focus()
+      $('update').focus({preventScroll:true})
     } catch (error) {
       if (!api.signal.aborted) leave(message(error))
     } finally {

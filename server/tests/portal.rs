@@ -1,3 +1,5 @@
+#[path = "../../core/tests/common/mod.rs"]
+mod common;
 use reqwest::{Client, Response, StatusCode};
 use serde_json::{Value, json};
 use std::{
@@ -31,7 +33,12 @@ impl Drop for Portal {
 
 impl Portal {
     fn serve(path: &Path) -> Self {
+        Self::configured(path, json!({}))
+    }
+
+    fn configured(path: &Path, repositories: Value) -> Self {
         let mut child = cli("serve", path)
+            .env("SYNAPSE_REPOSITORIES", repositories.to_string())
             .arg("127.0.0.1:0")
             .stdout(Stdio::piped())
             .spawn()
@@ -293,27 +300,7 @@ async fn git_sync_reads_commits_keeps_local_registrations_and_rejects_bad_snapsh
     let tmp = tempdir().unwrap();
     let dir = tmp.path().join("team");
     let repo = tmp.path().join("catalog");
-    let git = |args: &[&str]| {
-        assert!(
-            Command::new("git")
-                .current_dir(&repo)
-                .args([
-                    "-c",
-                    "user.name=Tests",
-                    "-c",
-                    "user.email=test@example.org",
-                    "-c",
-                    "commit.gpgsign=false",
-                    "-c",
-                    "core.hooksPath=/dev/null"
-                ])
-                .args(args)
-                .output()
-                .unwrap()
-                .status
-                .success()
-        );
-    };
+    let git = |args: &[&str]| common::git(&repo, args);
     fs::create_dir(&repo).unwrap();
     git(&["init", "-b", "main"]);
     let file = repo.join("catalog.yaml");
@@ -572,4 +559,384 @@ fn rejects_public_bind_and_insecure_data_directories() {
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o750)).unwrap();
         assert!(!cli("rotate-admin", &dir).output().unwrap().status.success());
     }
+}
+
+#[tokio::test]
+async fn project_work_preserves_old_state_permissions_and_history() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("team");
+    let admin = initialize(&dir, &["--demo"]);
+    let path = dir.join("state.json");
+    let mut old: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    old.as_object_mut().unwrap().retain(|k, _| {
+        !matches!(
+            k.as_str(),
+            "work" | "history" | "releases" | "policies" | "incidents"
+        )
+    });
+    fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
+    let p = Portal::serve(&dir);
+    let viewer = p.add("reader", "viewer", &admin).await;
+    let editor = p.add("writer", "editor", &admin).await;
+    let first = p.get("/api/catalog", &viewer).await;
+    assert_eq!(first["work"]["items"], json!([]));
+    let payload = json!({"revision":1,"change":{"action":"save_item","item":{
+        "kind":"debt","title":"Обновить формат","service":"payments","decision":"compat","priority":"high"
+    }}});
+    assert_eq!(
+        p.call("POST", "/api/work", &viewer, payload.clone())
+            .await
+            .status(),
+        403
+    );
+    let saved = p
+        .call("POST", "/api/work", &editor, payload.clone())
+        .await
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(saved["revision"], 2);
+    assert_eq!(
+        p.call("POST", "/api/work", &admin, payload).await.status(),
+        409
+    );
+    let add = json!({"revision":2,"change":{"action":"save_item","item":{"kind":"task","title":"Проверить возврат","debt":saved["id"],"contract":"cancelled","consumer":"payments"}}});
+    assert!(
+        p.call("POST", "/api/work", &editor, add)
+            .await
+            .status()
+            .is_success()
+    );
+    drop(p);
+    let again = Portal::serve(&dir);
+    let current = again.get("/api/catalog", &viewer).await;
+    assert_eq!(current["work"]["items"].as_array().unwrap().len(), 2);
+    assert_eq!(current["history"][0]["debt"], 0);
+    assert_eq!(
+        current["history"].as_array().unwrap().last().unwrap()["debt"],
+        1
+    );
+    assert_eq!(
+        current["catalog"]["decisions"],
+        first["catalog"]["decisions"]
+    );
+    assert_eq!(
+        again.get("/api/audit", &admin).await[0]["action"],
+        "task.create"
+    );
+    let yaml = again
+        .call("GET", "/api/export", &viewer, Value::Null)
+        .await
+        .text()
+        .await
+        .unwrap();
+    assert!(!yaml.contains("Проверить возврат"));
+}
+
+#[tokio::test]
+async fn project_rules_and_incidents_are_audited_and_scoped() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("team");
+    let admin = initialize(&dir, &["--demo"]);
+    let p = Portal::serve(&dir);
+    let viewer = p.add("reader", "viewer", &admin).await;
+    let editor = p.add("writer", "editor", &admin).await;
+    let block = json!({"revision":1,"change":{"action":"restrict","consumer":"payments","provider":"bookings","reason":"Only via gateway"}});
+    assert_eq!(
+        p.call("POST", "/api/project", &editor, block.clone())
+            .await
+            .status(),
+        403
+    );
+    assert!(
+        p.call("POST", "/api/project", &admin, block)
+            .await
+            .status()
+            .is_success()
+    );
+    let mut incident = json!({"revision":2,"change":{"action":"incident","service":"payments","decision":"compat","title":"Duplicate refund","impact":"Two payments","date":"2026-12-01","postmortem":""}});
+    assert_eq!(
+        p.call("POST", "/api/project", &viewer, incident.clone())
+            .await
+            .status(),
+        403
+    );
+    assert!(
+        p.call("POST", "/api/project", &editor, incident.clone())
+            .await
+            .status()
+            .is_success()
+    );
+    incident["revision"] = json!(3);
+    incident["change"]["id"] = json!(1);
+    incident["change"]["decision"] = json!("missing");
+    assert_eq!(
+        p.call("POST", "/api/project", &editor, incident.clone())
+            .await
+            .status(),
+        400
+    );
+    incident["change"]["decision"] = json!("compat");
+    incident["change"]["postmortem"] = json!("Idempotency + replay test");
+    assert!(
+        p.call("POST", "/api/project", &editor, incident)
+            .await
+            .status()
+            .is_success()
+    );
+    let view = p.get("/api/catalog", &viewer).await;
+    assert_eq!(view["policies"][0]["provider"], "bookings");
+    assert_eq!(
+        view["incidents"][0]["postmortem"],
+        "Idempotency + replay test"
+    );
+    assert_eq!(view["revision"], 4);
+    let unblock = json!({"revision":4,"change":{"action":"allow","consumer":"payments","provider":"bookings"}});
+    assert!(
+        p.call("POST", "/api/project", &admin, unblock)
+            .await
+            .status()
+            .is_success()
+    );
+    assert_eq!(p.get("/api/catalog", &viewer).await["policies"], json!([]));
+}
+
+#[tokio::test]
+async fn compare_commits_and_track_release_across_sessions() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("team");
+    let repo = tmp.path().join("private-path");
+    fs::create_dir(&repo).unwrap();
+    common::git(&repo, &["init", "-b", "main"]);
+    for kind in ["string", "integer"] {
+        fs::write(repo.join("openapi.yaml"),format!("openapi: 3.0.0\npaths:\n  /bookings/{{uuid}}:\n    delete:\n      requestBody: {{schema: {{type: {kind}}}}}\n")).unwrap();
+        common::git(&repo, &["add", "."]);
+        common::git(&repo, &["commit", "-m", kind]);
+    }
+    let admin = initialize(&dir, &["--demo"]);
+    let p = Portal::configured(&dir, json!({"bookings":repo}));
+    let reader = p.add("reader", "viewer", &admin).await;
+    let writer = p.add("editor", "editor", &admin).await;
+    let initial = p.get("/api/catalog", &reader).await;
+    assert_eq!(initial["repositories"], json!(["bookings"]));
+    assert!(!initial.to_string().contains("private-path"));
+    let mut body =
+        json!({"revision":1,"title":"Branch","repository":repo,"from":"HEAD~1","to":"main"});
+    assert_eq!(
+        p.call("POST", "/api/releases", &writer, body.clone())
+            .await
+            .status(),
+        400
+    );
+    body["repository"] = json!("bookings");
+    assert_eq!(
+        p.call("POST", "/api/releases", &reader, body.clone())
+            .await
+            .status(),
+        403
+    );
+    let response = p.call("POST", "/api/releases", &writer, body.clone()).await;
+    assert!(
+        response.status().is_success(),
+        "{}",
+        response.text().await.unwrap()
+    );
+    assert_eq!(
+        p.call("POST", "/api/releases", &writer, body)
+            .await
+            .status(),
+        409
+    );
+    let data = p.get("/api/catalog", &reader).await;
+    let release = &data["releases"][0];
+    assert_eq!(release["id"], 1);
+    assert_eq!(release["contracts"], json!(["cancel"]));
+    assert_eq!(
+        release["from"],
+        common::git(&repo, &["rev-parse", "HEAD~1"])
+    );
+    assert!(
+        release["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["consumer"] == "web")
+    );
+    let mark = json!({"index":0,"revision":2,"done":true});
+    assert_eq!(
+        p.call("POST", "/api/releases/1/check", &reader, mark.clone())
+            .await
+            .status(),
+        403
+    );
+    assert!(
+        p.call("POST", "/api/releases/1/check", &writer, mark)
+            .await
+            .status()
+            .is_success()
+    );
+    let link = json!({"revision":3,"change":{"action":"save_item","item":{"release":1,"kind":"task","title":"Проверить API","contract":"cancel","consumer":"web"}}});
+    assert!(
+        p.call("POST", "/api/work", &writer, link)
+            .await
+            .status()
+            .is_success()
+    );
+    drop(p);
+    let p = Portal::serve(&dir);
+    let data = p.get("/api/catalog", &reader).await;
+    assert_eq!(data["releases"][0]["checks"][0]["actor"], "editor");
+    assert_eq!(data["work"]["items"][0]["release"], 1);
+    assert_eq!(
+        p.call("POST", "/api/work/1/issue", &writer, json!({"revision":4}))
+            .await
+            .status(),
+        403
+    );
+    assert_eq!(
+        p.call("POST", "/api/work/1/issue", &admin, json!({"revision":4}))
+            .await
+            .status(),
+        400
+    );
+    for asset in [
+        "app.js",
+        "project.js",
+        "work.js",
+        "releases.js",
+        "work.css",
+        "releases.css",
+        "style.css",
+    ] {
+        let r = p.call("GET", &format!("/{asset}"), "", Value::Null).await;
+        assert_eq!(r.status(), 200);
+        assert!(r.headers()["content-type"].to_str().unwrap().starts_with(
+            if asset.ends_with("js") {
+                "text/javascript"
+            } else {
+                "text/css"
+            }
+        ));
+    }
+}
+
+#[tokio::test]
+async fn git_refresh_changes_quality_and_adds_consumers_without_resetting_progress() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("team");
+    let repo = tmp.path().join("catalog");
+    fs::create_dir(&repo).unwrap();
+    common::git(&repo, &["init", "-b", "main"]);
+    let path = repo.join("catalog.yaml");
+    let catalog = include_str!("../../demo/catalog.yaml");
+    fs::write(&path, catalog).unwrap();
+    common::git(&repo, &["add", "catalog.yaml"]);
+    common::git(&repo, &["commit", "-m", "Catalog"]);
+    let admin = initialize(&dir, &["--git", repo.to_str().unwrap(), "main", "booking"]);
+    let p = Portal::serve(&dir);
+    let initial = p.get("/api/catalog", &admin).await;
+    for (index,change) in [
+      json!({"action":"start_migration","contract":"cancelled","target":"v2","title":"Upgrade"}),
+      json!({"action":"progress","id":1,"consumer":"payments","status":"doing","assignee":"kate"}),
+      json!({"action":"save_item","item":{"kind":"debt","title":"Verify delivery","consumer":"payments","contract":"cancelled"}}),
+      json!({"action":"comment","id":1,"text":"Migration in progress"})
+    ].into_iter().enumerate(){
+       let result=p.call("POST","/api/work",&admin,json!({"revision":index+1,"change":change})).await;
+       assert!(result.status().is_success());
+    }
+    fs::write(&path,catalog.replace("checks:\n","  - {contract: cancelled, consumer: web, source: https://example.org/web.ts, verified: 2026-12-10}\nchecks:\n")).unwrap();
+    common::git(&repo, &["commit", "-am", "One more consumer"]);
+    assert!(
+        p.call("POST", "/api/sync", &admin, json!({}))
+            .await
+            .status()
+            .is_success()
+    );
+    drop(p);
+    let p = Portal::serve(&dir);
+    let updated = p.get("/api/catalog", &admin).await;
+    let consumers = updated["work"]["migrations"][0]["consumers"]
+        .as_array()
+        .unwrap();
+    assert_eq!(consumers.len(), 3);
+    assert_eq!(consumers[0]["assignee"], "kate");
+    assert_eq!(consumers[0]["status"], "doing");
+    assert_eq!(consumers[2]["consumer"], "web");
+    assert_eq!(
+        updated["work"]["items"][0]["comments"][0]["text"],
+        "Migration in progress"
+    );
+    let history = updated["history"].as_array().unwrap();
+    assert_eq!(history.len(), 3);
+    assert_eq!(history[1]["teams"]["Финансовые операции"]["debt"], 1);
+    assert_eq!(
+        history[2]["gaps"],
+        initial["quality"].as_array().unwrap().len() + 1
+    );
+    assert_eq!(history[2]["revision"], 6);
+}
+
+#[tokio::test]
+async fn reverse_proxy_mode_requires_a_bootstrap_hash_once_and_preserves_local_defaults() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("portal");
+    for invalid in ["", "not-a-hash", &"é".repeat(32)] {
+        let out = cli("serve-proxy", &dir)
+            .env("PORT", "0")
+            .env("SYNAPSE_BOOTSTRAP_SHA256", invalid)
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        assert!(!dir.exists());
+    }
+    use sha2::{Digest, Sha256};
+    let mut random = [0u8; 32];
+    getrandom::fill(&mut random).unwrap();
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let token = hex(&random);
+    let digest = hex(&Sha256::digest(&token));
+    for bootstrap in [&*digest, ""] {
+        let child = cli("serve-proxy", &dir)
+            .env("SYNAPSE_BOOTSTRAP_SHA256", bootstrap)
+            .env("PORT", "0")
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut portal = Portal(
+            child,
+            String::new(),
+            Client::builder().no_proxy().build().unwrap(),
+        );
+        let mut line = String::new();
+        BufReader::new(portal.0.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        let port = line
+            .trim()
+            .strip_prefix("http://0.0.0.0:")
+            .unwrap()
+            .parse::<u16>()
+            .unwrap();
+        portal.1 = format!("http://127.0.0.1:{port}");
+        assert_eq!(
+            portal
+                .call("GET", "/api/catalog", "", Value::Null)
+                .await
+                .status(),
+            401
+        );
+        let catalog = portal.get("/api/catalog", &token).await;
+        assert_eq!(catalog["user"]["role"], "admin");
+        assert_eq!(catalog["catalog"]["project"]["id"], "synapse");
+    }
+    assert!(
+        !cli("serve", &dir)
+            .arg("0.0.0.0:0")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
 }

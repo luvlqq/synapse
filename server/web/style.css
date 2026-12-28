@@ -227,3 +227,99 @@ dialog form, details[open] { display: grid; gap: 13px }
   .entry { grid-template-columns: 1fr 1fr; gap: 6px }
   dialog { padding: 16px }
 }
+
+#menu { display: none }
+#sections { gap: 1px }
+#sections button { padding: 6px 10px }
+#sections :is([data-page=services],[data-page=settings]) { margin-top: 9px }
+#portal aside { gap: 12px }
+#portal .tools button { padding-block: 5px }
+.quiet {
+  border: none; background: transparent; padding: 4px 0; color: var(--blue);
+  text-align: left; justify-content: flex-start; font-weight: 500; border-radius: 3px;
+}
+.quiet:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px }
+.project-view header select { max-width: min(390px, 100%); text-overflow: ellipsis }
+.project-view > p { color: #c7d4e5; margin: 8px 0 16px; max-width: 76ch }
+.project-view .links { margin-top: 18px }
+.project-text { white-space: pre-wrap }
+.project-row { display: flex; flex-wrap: wrap; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); gap: 8px 20px }
+.project-row > :first-child { flex: 1 1 190px }
+.project-row small { margin-top: 4px }
+.suggestions { display: flex; gap: 14px; flex-wrap: wrap }
+.suggestions .quiet { font-size: 13px }
+#details > button, #decisions > button { display: flex; margin-top: 4px }
+#incidents .incident { border-bottom: 1px solid var(--line); padding: 16px 0 }
+.incident summary { font-size: 16px }
+.incident summary small { margin-top: 4px; font-weight: 400 }
+.incident p { max-width: 76ch }
+.incident p + p { padding-left: 14px; border-left: 2px solid var(--green) }
+.metrics, .first-service {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 26px;
+}
+.first-service { padding: 20px }
+.first-service p { margin: 6px 0 18px }
+.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) }
+.metric {
+  background: none; border: 0; border-radius: 0;
+  display: grid; align-content: space-between; justify-content: stretch;
+  gap: 9px; text-align: left; padding: 20px; font-weight: 450; color: #c7d4e5;
+}
+.metric + .metric { border-left: 1px solid var(--line) }
+.metric:hover, .brief:hover { background: var(--selected) }
+.metric strong { font-size: 32px; line-height: 1.15; font-weight: 550; color: var(--fg); font-variant-numeric: tabular-nums }
+.delta { font-size: 14px; color: var(--blue); margin-left: .5em; vertical-align: middle }
+.overview-grid { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 36px }
+.overview-grid h2 { font-size: 18px; margin-bottom: 12px }
+.overview-grid h2:not(:first-child) { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line) }
+.overview-grid > div > .quiet { margin-top: 10px }
+.brief { background: transparent; border: 0; width: 100%; justify-content: space-between; padding: 10px 6px; text-align: left }
+.brief small { font-weight: 400; line-height: 1.5 }
+.brief > small { text-align: right }
+.history { display: grid; gap: 12px; min-width: 0 }
+.history p { font-size: 14px; color: var(--muted); max-width: 59ch }
+.history details { overflow: auto }
+.history table { text-align: left; border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap }
+.history td, .history th { padding: 8px; border-top: 1px solid var(--line) }
+.history > * { min-width: 0 }
+.trend-head { display: flex; flex-wrap: wrap; gap: 4px 16px }
+.trend-head:has(small) { justify-content: space-between }
+.trend-head .quiet { font-size: 13px; color: var(--muted) }
+.trend-head [aria-pressed=true] { color: var(--blue); box-shadow: inset 0 -2px var(--blue) }
+svg.trend { width: 100%; height: 100px; color: var(--blue); background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25px) }
+.trend polyline { stroke-width: 2.5; vector-effect: non-scaling-stroke }
+.flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr) 24px) minmax(0, 1fr); gap: 12px; align-items: center; margin: 28px 0 }
+.flow > span { color: var(--blue); font-size: 22px; text-align: center }
+.flow > div { display: grid; gap: 10px }
+.flow-node, .flow-center { display: grid; gap: 3px; justify-content: stretch; text-align: left; min-width: 0; padding: 14px }
+.flow-node small { font-weight: 400 }
+.flow-center { background: var(--selected); border: 1px solid var(--blue); border-radius: 9px }
+@media (min-width: 801px) {
+  #portal aside { padding-top: 16px }
+  #portal .project { padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+}
+@media (max-width: 1000px) {
+  .overview-grid { grid-template-columns: minmax(0,1fr); gap: 26px }
+  .metric { padding: 16px 12px }
+}
+@media (max-width: 800px) {
+  #menu { display: flex; background: var(--selected); color: var(--blue); grid-area: 2 / 2; justify-content: center }
+  #portal .project { display: grid; grid-area: 2 / 1; justify-content: start; gap: 0 }
+  #menu[aria-expanded=false] ~ :is(nav,.tools) { display: none }
+  #sections { gap: 1px 6px }
+  #sections :is([data-page=services],[data-page=settings]) { margin: 0 }
+  #sections button { padding: 7px }
+  #portal aside { grid-template-columns: minmax(0,1fr) minmax(100px,45%); gap: 10px }
+  .account { justify-self: end; max-width: 100% }
+  .project-view header select { flex-basis: 100% }
+}
+@media (max-width: 620px) {
+  .metrics { grid-template-columns: 1fr 1fr }
+  .metric strong { font-size: 26px }
+  .metric:nth-child(n+3) { border-top: 1px solid var(--line) }
+  .metric:nth-child(3) { border-left: 0 }
+  .flow { grid-template-columns: minmax(0,1fr); gap: 7px }
+  .flow > span { transform: rotate(90deg); justify-self: center }
+  .project-row > :first-child { flex-basis: 100% }
+  .project-row { gap: 8px 14px }
+}

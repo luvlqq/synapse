@@ -7,6 +7,17 @@ const UNAVAILABLE: &str = "Не удалось получить данные. П
 const BAD_TOKEN: &str = "Проверьте токен интеграции на сервере.";
 
 pub async fn preview(provider: &str, repository: &str) -> Result<Value, &'static str> {
+    let data = fetch(request(
+        provider,
+        repository,
+        token(provider)?.as_deref(),
+        None,
+    )?)
+    .await?;
+    metadata(provider, repository, &data)
+}
+
+fn token(provider: &str) -> Result<Option<String>, &'static str> {
     let key = match provider {
         "github" => "SYNAPSE_GITHUB_TOKEN",
         "gitlab" => "SYNAPSE_GITLAB_TOKEN",
@@ -17,8 +28,62 @@ pub async fn preview(provider: &str, repository: &str) -> Result<Value, &'static
         Err(std::env::VarError::NotPresent) => None,
         Err(_) => return Err(BAD_TOKEN),
     };
-    let data = fetch(request(provider, repository, token.as_deref())?).await?;
-    metadata(provider, repository, &data)
+    Ok(token)
+}
+
+fn parse_issue(url: &str) -> Result<(&str, &str, u64), &'static str> {
+    let invalid = "Нужна ссылка на задачу GitHub или GitLab.com без параметров.";
+    let (path, number) = url
+        .strip_suffix('/')
+        .unwrap_or(url)
+        .rsplit_once('/')
+        .ok_or(invalid)?;
+    let number = number
+        .parse::<u64>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or(invalid)?;
+    let (provider, repository) = if let Some(path) = path.strip_prefix("https://github.com/") {
+        ("github", path.strip_suffix("/issues").ok_or(invalid)?)
+    } else {
+        let path = path.strip_prefix("https://gitlab.com/").ok_or(invalid)?;
+        (
+            "gitlab",
+            path.strip_suffix("/-/issues")
+                .or_else(|| path.strip_suffix("/-/work_items"))
+                .ok_or(invalid)?,
+        )
+    };
+    endpoint(provider, repository)?;
+    Ok((provider, repository, number))
+}
+
+fn issue_state(provider: &str, number: u64, data: &Value) -> Result<&'static str, &'static str> {
+    let key = if provider == "github" {
+        "number"
+    } else {
+        "iid"
+    };
+    if data[key] != number || data.get("pull_request").is_some() {
+        return Err(BAD_RESPONSE);
+    }
+    match data["state"].as_str() {
+        Some("open" | "opened") => Ok("open"),
+        Some("closed") => Ok("closed"),
+        _ => Err(BAD_RESPONSE),
+    }
+}
+
+pub async fn issue(url: &str) -> Result<&'static str, &'static str> {
+    let (provider, repository, number) = parse_issue(url)?;
+    let data = fetch(request(
+        provider,
+        repository,
+        token(provider)?.as_deref(),
+        Some(number),
+    )?)
+    .await?;
+    issue_state(provider, number, &data)
 }
 
 fn endpoint(provider: &str, repository: &str) -> Result<String, &'static str> {
@@ -51,8 +116,12 @@ fn request(
     provider: &str,
     repository: &str,
     token: Option<&str>,
+    issue: Option<u64>,
 ) -> Result<RequestBuilder, &'static str> {
-    let url = endpoint(provider, repository)?;
+    let mut url = endpoint(provider, repository)?;
+    if let Some(id) = issue {
+        url.push_str(&format!("/issues/{id}"));
+    }
     let client = Client::builder()
         .user_agent("Synapse")
         .no_proxy()
@@ -146,8 +215,16 @@ mod tests {
         status: StatusCode,
         body: String,
     ) -> (Result<Value, &'static str>, Request) {
+        respond(request(provider, path, token, None).unwrap(), status, body).await
+    }
+
+    async fn respond(
+        req: RequestBuilder,
+        status: StatusCode,
+        body: String,
+    ) -> (Result<Value, &'static str>, Request) {
         let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let (client, request) = request(provider, path, token).unwrap().build_split();
+        let (client, request) = req.build_split();
         let mut req = request.unwrap();
         *req.url_mut() = format!(
             "http://{}{}",
@@ -168,6 +245,31 @@ mod tests {
         let sent = rx.try_recv().unwrap();
         assert!(rx.try_recv().is_err(), "unexpected second request");
         (result, sent)
+    }
+
+    #[tokio::test]
+    async fn reads_issue_status_through_provider_specific_endpoints() {
+        for (provider, path, body) in [
+            (
+                "github",
+                "/repos/owner/repo/issues/9",
+                json!({"state":"closed","number":9}),
+            ),
+            (
+                "gitlab",
+                "/api/v4/projects/owner%2Frepo/issues/9",
+                json!({"state":"closed","iid":9}),
+            ),
+        ] {
+            let req = request(provider, "owner/repo", None, Some(9)).unwrap();
+            let (response, received) = respond(req, StatusCode::OK, body.to_string()).await;
+            assert_eq!(received.uri(), path);
+            assert_eq!(received.method(), "GET");
+            assert_eq!(
+                issue_state(provider, 9, &response.unwrap()).unwrap(),
+                "closed"
+            );
+        }
     }
 
     #[tokio::test]
@@ -291,4 +393,42 @@ mod tests {
             assert!(endpoint("gitlab", path).is_err());
         }
     }
+}
+
+#[test]
+fn issue_links_only_target_known_public_providers() {
+    assert_eq!(
+        parse_issue("https://github.com/owner/name/issues/541").unwrap(),
+        ("github", "owner/name", 541)
+    );
+    assert_eq!(
+        parse_issue("https://gitlab.com/group/sub/repo/-/work_items/2/").unwrap(),
+        ("gitlab", "group/sub/repo", 2)
+    );
+    for url in [
+        "https://github.com/user/repo/issues/1?x=y",
+        "https://github.com.evil.org/u/r/issues/3",
+        "http://gitlab.com/a/b/-/issues/1",
+        "https://github.com/a/../issues/1",
+        "https://github.com/x/y/issues/0",
+    ] {
+        assert!(parse_issue(url).is_err());
+    }
+    assert!(issue_state("github", 541, &json!({"state":"closed","number":542})).is_err());
+    assert!(
+        issue_state(
+            "github",
+            541,
+            &json!({"state":"closed","number":541,"pull_request":{}})
+        )
+        .is_err()
+    );
+    assert_eq!(
+        issue_state("gitlab", 2, &json!({"state":"opened","iid":2})).unwrap(),
+        "open"
+    );
+    assert_eq!(
+        issue_state("github", 541, &json!({"state":"closed","number":541})).unwrap(),
+        "closed"
+    );
 }

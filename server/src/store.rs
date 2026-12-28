@@ -1,4 +1,9 @@
-use crate::templates::valid_id;
+use crate::{
+    project::{Incident, Policy, Sample},
+    releases::Release,
+    templates::valid_id,
+    work::Work,
+};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -119,6 +124,16 @@ pub struct Data {
     pub templates: BTreeMap<String, String>,
     pub users: BTreeMap<String, Account>,
     pub audit: Vec<Audit>,
+    #[serde(default)]
+    pub work: Work,
+    #[serde(default)]
+    pub history: Vec<Sample>,
+    #[serde(default)]
+    pub releases: Vec<Release>,
+    #[serde(default)]
+    pub policies: Vec<Policy>,
+    #[serde(default)]
+    pub incidents: Vec<Incident>,
 }
 
 impl Data {
@@ -166,6 +181,7 @@ impl Data {
         self.templates
             .retain(|id, _| next.services.iter().any(|s| s.id == *id));
         self.catalog = next;
+        self.work.reconcile(&self.catalog);
         self.version = snapshot.version;
         self.revision += 1;
         Ok(())
@@ -179,7 +195,7 @@ pub struct Store {
 }
 
 impl Store {
-    pub fn initialize(dir: &Path, args: &[String]) -> Result<String, String> {
+    pub fn initialize(dir: &Path, args: &[String], admin: Account) -> Result<(), String> {
         let (source, catalog, version) = match args {
             [flag] if flag == "--demo" => {
                 let demo = Snapshot::demo()?;
@@ -212,7 +228,6 @@ impl Store {
             }
             _ => return Err(crate::USAGE.into()),
         };
-        let (admin, token) = Account::issue(Role::Admin).map_err(|_| "Не удалось создать ключ.")?;
         let mut data = Data {
             source,
             catalog,
@@ -223,7 +238,13 @@ impl Store {
             templates: BTreeMap::new(),
             users: BTreeMap::from([("admin".into(), admin)]),
             audit: vec![],
+            work: Work::default(),
+            history: vec![],
+            releases: vec![],
+            incidents: vec![],
+            policies: vec![],
         };
+        data.sample();
         data.record("admin", "init", &data.catalog.project.id.clone());
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -232,7 +253,7 @@ impl Store {
             .create(dir)
             .map_err(|_| "Укажите новую папку в доступном каталоге.")?;
         save(dir, &data).map_err(|_| "Не удалось записать состояние.")?;
-        Ok(token)
+        Ok(())
     }
 
     pub fn open(dir: &Path) -> Result<Self, String> {
@@ -258,12 +279,15 @@ impl Store {
             .map_err(|_| "Папка занята. Проверьте, запущен ли сервер.")?;
         let bytes = fs::read(dir.join("state.json"))
             .map_err(|_| "Не удалось открыть состояние сервера.")?;
-        let data: Data =
+        let mut data: Data =
             serde_json::from_slice(&bytes).map_err(|_| "Повреждён файл состояния сервера.")?;
         if !matches!(data.source, Source::New) || !data.catalog.services.is_empty() {
             data.catalog
                 .validate()
                 .map_err(|_| "Повреждён каталог на сервере.")?;
+        }
+        if data.history.is_empty() {
+            data.sample();
         }
         Ok(Self {
             dir: dir.into(),
@@ -280,6 +304,9 @@ impl Store {
         target: &str,
     ) -> io::Result<()> {
         next.record(actor, action, target);
+        if next.revision != self.data.revision {
+            next.sample();
+        }
         save(&self.dir, &next)?;
         self.data = next;
         Ok(())

@@ -10,7 +10,7 @@
   <a href="README.md">English</a> · <b>Русский</b>
 </p>
 <p align="center">
-  <a href="https://github.com/luvlqq/synapse/releases/tag/v0.6.0">Скачать 0.6.0</a> ·
+  <a href="https://github.com/luvlqq/synapse/releases/tag/v1.0.0">Скачать 1.0.0</a> ·
   <a href="#быстрый-старт">Быстрый старт</a> ·
   <a href="server/README.ru.md">Командный портал</a> ·
   <a href="docs/guide.ru.md">Клиент, CI и MCP</a>
@@ -36,6 +36,12 @@
 В каталоге описаны проверки трёх из восьми связей. Выберите замечание, чтобы добавить сценарий или ссылку на тест. Эти показатели отражают полноту описания в каталоге.
 
 </details>
+
+## Командная работа в Synapse 1.0
+
+В [командном портале](server/README.ru.md#работа-над-проектом) создайте задачу из замечания, привяжите долг к контракту и проследите за переходом каждого потребителя. Сравните две версии кода или выберите контракты вручную. План релиза покажет, кому ещё нужно подтвердить проверку. На снимке экрана показан пример с демонстрационными данными.
+
+![Обзор проекта с динамикой долга, рисками, задачами и ближайшим релизом](docs/screenshots/overview.png)
 
 ## Общий каталог команды
 
@@ -67,16 +73,18 @@
 
 ## Быстрый старт
 
-Скачайте и распакуйте [Synapse 0.6.0](https://github.com/luvlqq/synapse/releases/tag/v0.6.0). В каждом архиве есть веб-сервер, утилита для CI, MCP-сервер и инструкции на английском и русском языках.
+Перед обновлением с 0.6 [сохраните папку данных](server/README.ru.md#совместимость-и-объём).
+
+Скачайте и распакуйте [Synapse 1.0.0](https://github.com/luvlqq/synapse/releases/tag/v1.0.0). В каждом архиве есть веб-сервер, утилита для CI, MCP-сервер и инструкции на английском и русском языках.
 
 | Платформа | Скачать | Состав |
 |---|---|---|
-| macOS · Apple Silicon | [ARM64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-macos-arm64.zip) | Настольный клиент, скрипт запуска портала и все три утилиты |
-| Linux · Intel или AMD | [x86-64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-x86_64.tar.gz) | Сервер и консольные утилиты |
-| Linux · ARM | [ARM64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-linux-arm64.tar.gz) | Сервер и консольные утилиты |
-| Windows · Intel или AMD | [x86-64 ZIP](https://github.com/luvlqq/synapse/releases/download/v0.6.0/Synapse-0.6.0-windows-x86_64.zip) | Сервер и консольные утилиты |
+| macOS · Apple Silicon | [ARM64 ZIP](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-macos-arm64.zip) | Настольный клиент, скрипт запуска портала и все три утилиты |
+| Linux · Intel или AMD | [x86-64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-linux-x86_64.tar.gz) | Сервер и консольные утилиты |
+| Linux · ARM | [ARM64 tar.gz](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-linux-arm64.tar.gz) | Сервер и консольные утилиты |
+| Windows · Intel или AMD | [x86-64 ZIP](https://github.com/luvlqq/synapse/releases/download/v1.0.0/Synapse-1.0.0-windows-x86_64.zip) | Сервер и консольные утилиты |
 
-[Контрольные суммы SHA-256](https://github.com/luvlqq/synapse/releases/download/v0.6.0/SHA256SUMS) · [Сборка из исходников](server/README.ru.md#установка)
+[Контрольные суммы SHA-256](https://github.com/luvlqq/synapse/releases/download/v1.0.0/SHA256SUMS) · [Сборка из исходников](server/README.ru.md#установка)
 
 **Запустите портал** из терминала в распакованной папке. Укажите новую папку для данных. Сохраните токен администратора, который первая команда покажет один раз.
 

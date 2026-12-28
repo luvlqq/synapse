@@ -1,0 +1,57 @@
+.work-count { color: var(--muted); font-weight: 400; margin-left: .4em }
+.work-filters input { flex: 2 1 200px }
+.work-filters select { flex-basis: 152px }
+.work-empty { padding: 32px 16px; text-align: center; color: var(--muted) }
+.work-row, .work-transition {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(128px, .75fr) minmax(118px, .8fr);
+  gap: 14px;
+  padding: 14px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.work-row > :last-child, .work-transition > :last-child { text-align: right }
+.work-row.labels { padding-block: 9px }
+button.work-row, .work-transition { background: transparent; border-radius: 0 }
+button:is(.work-row,.work-transition):hover { background: #273443 }
+.work-row > :first-child { font-weight: 600 }
+.work-row small, .work-transition small { margin-top: 3px; font-weight: 400 }
+.work-overdue, .work-high { color: #ffb9b6 }
+.work-medium, .work-review { color: var(--amber) }
+.work-done { color: var(--green) }
+.work-doing { color: var(--blue) }
+.work-dialog { width: min(94vw, 680px) }
+.work-fields { display: grid; gap: 12px; min-width: 0 }
+.work-dialog dl { margin: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) }
+.work-dialog dd { white-space: pre-wrap }
+.work-dialog select { text-overflow: ellipsis }
+.work-dialog [role=alert] { margin-bottom: 12px }
+.work-dialog .links { margin-bottom: 0 }
+.work-dialog .links button { text-align: left; max-width: 100% }
+.work-tracker { margin-top: 16px }
+.work-comment, .work-preview p { white-space: pre-wrap; margin: 4px 0 16px }
+.work-preview p { border-left: 2px solid var(--blue); padding: 4px 12px; max-height: 165px; overflow: auto }
+.work-preview a + small { margin-top: 6px }
+.work-migration { margin-bottom: 28px }
+.work-transition { grid-template-columns: minmax(0, 1.6fr) minmax(165px, 1fr) minmax(116px, .7fr) }
+.work-transition:first-child { border-radius: 9px 9px 0 0; background: var(--panel) }
+.work-transition progress { display: block; width: 100%; height: 9px; margin-top: 6px; accent-color: var(--green) }
+@media (max-width: 1000px) {
+  .work-row, .work-transition { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; padding: 12px 8px }
+  .work-row.labels { display: none }
+  .work-row > :nth-child(2), .work-transition > :nth-child(2) { text-align: right }
+  .work-transition > :last-child { grid-column: 2 }
+  .work-transition > :first-child { grid-row: span 2 }
+}
+@media (max-width: 500px) {
+  .work-dialog .pair { gap: 9px }
+  .work-filters input { flex-basis: 100% }
+  .work-filters select { flex-basis: 112px }
+  .work-transition:first-child { display: flex; flex-wrap: wrap }
+  .work-transition:first-child > :first-child { width: 100% }
+  .work-transition:first-child > :nth-child(2) { flex: 1 1 145px; text-align: left }
+}

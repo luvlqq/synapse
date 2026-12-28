@@ -1,7 +1,7 @@
 use crate::{
-    integrations,
-    store::{Account, Role, Store, digest},
-    templates,
+    integrations, project, releases,
+    store::{Account, Data, Role, Store, digest},
+    templates, work,
 };
 use axum::{
     Json, Router,
@@ -123,26 +123,42 @@ impl Session {
 }
 
 pub fn router(store: Store) -> Router {
-    Router::new()
+    let mut router = Router::new();
+    for (path, body) in [
+        ("/app.js", include_str!("../web/app.js")),
+        ("/project.js", include_str!("../web/project.js")),
+        ("/work.js", include_str!("../web/work.js")),
+        ("/releases.js", include_str!("../web/releases.js")),
+        ("/style.css", include_str!("../web/style.css")),
+        ("/work.css", include_str!("../web/work.css")),
+        ("/releases.css", include_str!("../web/releases.css")),
+    ] {
+        let mime = if path.ends_with(".js") {
+            "text/javascript; charset=utf-8"
+        } else {
+            "text/css; charset=utf-8"
+        };
+        router = router.route(
+            path,
+            get(async move || ([(header::CONTENT_TYPE, mime)], body)),
+        );
+    }
+    router
         .route("/", get(async || Html(include_str!("../web/index.html"))))
         .route(
-            "/app.js",
+            "/icon.svg",
             get(async || {
                 (
-                    [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
-                    include_str!("../web/app.js"),
+                    [(header::CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../../desktop/icon.svg"),
                 )
             }),
         )
-        .route(
-            "/style.css",
-            get(async || {
-                (
-                    [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
-                    include_str!("../web/style.css"),
-                )
-            }),
-        )
+        .route("/api/work", post(change_work))
+        .route("/api/project", post(change_project))
+        .route("/api/releases", post(release))
+        .route("/api/releases/{id}/check", post(check))
+        .route("/api/work/{id}/issue", post(issue))
         .route("/api/catalog", get(catalog))
         .route("/api/export", get(export))
         .route("/api/services", post(create))
@@ -176,6 +192,12 @@ async fn catalog(s: Session) -> Result<Json<Value>> {
             "user": {"name": name, "role": role},
             "catalog": d.catalog,
             "quality": d.catalog.quality(),
+            "work":d.work,
+            "history":d.history,
+            "releases":d.releases,
+            "repositories":releases::repositories(),
+            "incidents":d.incidents,
+            "policies":d.policies,
             "editable": d.editable,
             "templates": d.templates,
             "source": d.source.name(),
@@ -467,6 +489,136 @@ async fn manage(
         };
         store.commit(next, actor, action, &name)?;
         Ok(Json(json!({"ok":true})))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Edit<T> {
+    revision: u64,
+    change: T,
+}
+
+impl Session {
+    async fn edit(
+        &self,
+        minimum: Role,
+        revision: u64,
+        change: impl FnOnce(&mut Data, &str) -> Result<(&'static str, String)> + Send + 'static,
+    ) -> Result<Json<Value>> {
+        self.run(minimum, move |store, actor, _| {
+            check_revision(store, revision)?;
+            let mut next = store.data.clone();
+            let (action, target) = change(&mut next, actor)?;
+            next.revision += 1;
+            store.commit(next, actor, action, &target)?;
+            Ok(Json(
+                json!({"id":target.parse::<u64>().ok(),"revision":store.data.revision}),
+            ))
+        })
+        .await
+    }
+}
+
+async fn change_work(s: Session, Input(body): Input<Edit<work::Action>>) -> Result<Json<Value>> {
+    s.edit(Role::Editor, body.revision, move |data, actor| {
+        let ids: Vec<_> = data.releases.iter().map(|r| r.id).collect();
+        let (action, id) = data
+            .work
+            .apply(body.change, actor, &data.catalog, &ids)
+            .map_err(bad)?;
+        Ok((action, id.to_string()))
+    })
+    .await
+}
+
+async fn change_project(
+    s: Session,
+    Input(body): Input<Edit<project::Change>>,
+) -> Result<Json<Value>> {
+    let role = if matches!(body.change, project::Change::Incident { .. }) {
+        Role::Editor
+    } else {
+        Role::Admin
+    };
+    s.edit(role, body.revision, move |data, _| {
+        body.change.apply(data).map_err(bad)
+    })
+    .await
+}
+
+async fn release(s: Session, Input(body): Input<releases::Input>) -> Result<Json<Value>> {
+    let revision = body.revision;
+    let (catalog, version) = s
+        .run(Role::Editor, move |store, _, _| {
+            check_revision(store, revision)?;
+            if store.data.releases.len() >= 100 {
+                return Err(bad("Достигнут предел в 100 релизов."));
+            }
+            Ok((store.data.catalog.clone(), store.data.version.clone()))
+        })
+        .await?;
+    let mut release =
+        tokio::task::spawn_blocking(move || releases::prepare(body, &catalog, &version))
+            .await
+            .map_err(|_| internal())?
+            .map_err(bad)?;
+    s.edit(Role::Editor, revision, move |data, _| {
+        let id = data.releases.len() as u64 + 1;
+        release.id = id;
+        data.releases.push(release);
+        Ok(("release.create", id.to_string()))
+    })
+    .await
+}
+
+async fn check(
+    s: Session,
+    Path(id): Path<u64>,
+    Input(body): Input<releases::Check>,
+) -> Result<Json<Value>> {
+    s.edit(Role::Editor, body.revision, move |data, actor| {
+        let release = data
+            .releases
+            .iter_mut()
+            .find(|r| r.id == id)
+            .ok_or_else(missing)?;
+        release.check(body, actor).map_err(bad)?;
+        Ok(("release.check", id.to_string()))
+    })
+    .await
+}
+
+async fn issue(
+    s: Session,
+    Path(id): Path<u64>,
+    Input(body): Input<Revision>,
+) -> Result<Json<Value>> {
+    let revision = body.revision;
+    let url = s
+        .run(Role::Admin, move |store, _, _| {
+            check_revision(store, revision)?;
+            let item = store
+                .data
+                .work
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .ok_or_else(missing)?;
+            Ok(item.fields.external.clone())
+        })
+        .await?;
+    let state = integrations::issue(&url).await.map_err(bad)?;
+    s.run(Role::Admin, move |store, actor, _| {
+        check_revision(store, revision)?;
+        store.commit(
+            store.data.clone(),
+            actor,
+            "integration.issue",
+            &id.to_string(),
+        )?;
+        Ok(Json(json!({"state":state})))
     })
     .await
 }

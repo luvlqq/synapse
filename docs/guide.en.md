@@ -6,7 +6,7 @@ Use the desktop app to trace a change from a contract to the services that consu
 
 [Projects](#open-a-project) · [Discovery](#map-a-codebase) · [QA](#prepare-a-qa-handoff) · [Catalog format](#catalog-format-1) · [CI](#check-a-branch-in-ci) · [MCP](#connect-codex-over-mcp) · [Optional demo](#optional-demo) · [Build](#build-and-test-on-macos)
 
-Download [Synapse 0.6.0](https://github.com/luvlqq/synapse/releases/tag/v0.6.0) for your operating system and CPU, then extract the archive.
+Extract the full Synapse 1.0 archive or use the build instructions at the end of this guide.
 
 - **Desktop on Apple Silicon.** Open `Synapse.app` from the macOS ARM64 bundle. The interface is in Russian. This guide pairs labels with their English meanings. The app works locally without a web server or token.
 - **Command-line tools.** On Linux, macOS or Windows, open a terminal in the extracted folder. Use `synapse-check` to validate a Git catalog, `synapse-mcp` to query it from an assistant or `synapse-server` to [launch the portal](../server/README.md#run-from-the-command-line). In PowerShell, use the `.exe` filenames.
@@ -151,7 +151,7 @@ This example passes structural validation and deliberately leaves quality gaps f
 - Choose `experimental`, `production`, or `deprecated` for `lifecycle`. Contract kinds are `http`, `grpc`, `event`, and `external`. For an external dependency, record the external system as the provider and link its client as the consumer.
 - Service, contract, and decision IDs share a namespace. Use up to 128 ASCII letters, digits, hyphens, underscores, or periods. A period cannot be the first character. The portal uses [stricter rules](../server/README.md#run-from-the-command-line) for newly registered IDs.
 - Use `YYYY-MM-DD` dates and HTTP(S) URLs without credentials. The fields `services.repo`, `contracts.source`, and `links.source` also accept references such as `repo://api` or `repo://api/src/server.go#L8`. Clicking one copies the reference.
-- Versions 0.5 and 0.6 open older catalogs without migration. Update desktop and MCP clients before introducing the optional service fields added in 0.5. Version 0.4 rejects unknown fields.
+- Versions 0.5, 0.6 and 1.0 open older catalogs without migration. Update desktop and MCP clients before introducing the optional service fields added in 0.5. Version 0.4 rejects unknown fields.
 
 ### Record a decision
 
@@ -235,4 +235,4 @@ node --experimental-strip-types --test tests/*.test.mjs server/web/*.test.mjs
 sh desktop/bundle-macos.sh
 ```
 
-The script verifies the local ad hoc signature and produces `target/release/gpui/Synapse-0.6.0-macos-arm64.zip` on Apple Silicon. The archive includes the GPUI app, team server, launcher, and both CLI tools. Developer ID signing and Apple notarization are separate distribution steps.
+The script verifies the local ad hoc signature and produces `target/release/gpui/Synapse-1.0.0-macos-arm64.zip` on Apple Silicon. The archive includes the GPUI app, team server, launcher, and both CLI tools. Developer ID signing and Apple notarization are separate distribution steps.

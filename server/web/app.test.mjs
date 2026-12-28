@@ -111,3 +111,56 @@ test('разметка не перекрывает элементы управл
   assert.equal(new Set(ids).size, ids.length)
   assert.doesNotMatch(page, /\s(?:on\w+|style)=|<style\b|<script(?![^>]*src=)/i)
 })
+
+test('внешний трекер получает только выбранные поля и проверенный путь', async () => {
+  const { issueUrl } = await import('./project.js')
+  const item = { title: 'Проверить #42 & ?', description:'Раз\nДва', comments:['private'] }
+  const url = new URL(issueUrl(item,'github','acme/events'))
+  assert.equal(url.origin + url.pathname,'https://github.com/acme/events/issues/new')
+  assert.deepEqual(Object.fromEntries(url.searchParams),{title:item.title,body:item.description})
+  const lab = new URL(issueUrl(item,'gitlab','acme/group/events'))
+  assert.equal(lab.pathname,'/acme/group/events/-/work_items/new')
+  assert.equal(lab.searchParams.get('issue[description]'),item.description)
+  for(const path of ['../test', 'foo.bar', 'repo/..', 'a/@user','a/b?token=2','a/b/c','a//b','a/.','a/b.git']) {
+    assert.throws(()=>issueUrl(item,'github',path))
+  }
+})
+
+test('проверяем запреты только в направлении потребитель → поставщик', async () => {
+  const { violations } = await import('./project.js')
+  const catalog = {contracts:[{id:'payment',provider:'api'}],links:[{contract:'payment',consumer:'web'}]}
+  const rule = {provider:'api',consumer:'web',reason:'proxy'}
+  assert.equal(violations(catalog,[rule])[0].contract,'payment')
+  assert.equal(violations(catalog,[{provider:'web',consumer:'api'}]).length,0)
+})
+
+test('сводка отражает только свои команды, открытый долг и задачи текущего пользователя', async () => {
+  const { summary } = await import('./project.js')
+  const history = [{revision:1, teams:{}}, {revision:3, teams:{ A:{debt:1,tasks:2,gaps:0,services:1} }}]
+  const snapshot = {user:{name:'me'},history,work:{items:[
+    {kind:'task',status:'open',assignee:'me',team:'A'},
+    {kind:'task',status:'review',assignee:'other',team:'A'},
+    {kind:'debt',status:'doing',priority:'high',team:'A'},
+    {kind:'task',status:'done',assignee:'me',team:'A'},
+    {kind:'task',status:'open',assignee:'me',team:'B'}
+  ]}}
+  const state = summary(snapshot,'A')
+  assert.equal(state.mine.length,1)
+  assert.equal(state.risks.length,1)
+  assert.deepEqual(state.points.map(p=>p.debt),[0,1])
+  assert.equal(summary(snapshot,'').mine.length,2)
+})
+
+test('в карточку поставщика попадает работа над контрактом без отдельного сервиса', async () => {
+  const { serviceWork } = await import('./project.js')
+  const snapshot = {catalog:{contracts:[{provider:'api',id:'r'}]},
+    work:{items:[{contract:'r',status:'open'}, {service:'api',status:'done'}, {service:'other'}]}}
+  assert.deepEqual(serviceWork(snapshot,'api'),[snapshot.work.items[0]])
+})
+
+test('знакомство включает принятые решения по контрактам даже без потребителей', async () => {
+  const { accepted } = await import('./project.js')
+  const catalog = {contracts:[{provider:'api',id:'r'}],links:[{consumer:'api',contract:'another'}],
+    decisions:[{objects:['api'],status:'заменено'}, {objects:['r'],status:'принято'}, {objects:['another'],status:'принято'}]}
+  assert.deepEqual(accepted(catalog,'api'),catalog.decisions.slice(1))
+})
